@@ -18,7 +18,7 @@
 //         dashboard.html = 회차 목록(인덱스)만. 둘 다 runs/*.json에서 언제든 재생성 가능.
 //
 // (구) 대시보드 그룹핑: '환경 + 버전'(예: STG · v1.1.1 / PRD · v1.1.1). 같은 버전이라도 STG/PRD는
-// 별도 섹션으로 나뉜다(run-sanity.mjs가 라이브 푸터·URL에서 버전·환경을 자동 수집해 기록).
+// 별도 섹션으로 나뉜다(run-smoke.mjs가 라이브 푸터·URL에서 버전·환경을 자동 수집해 기록).
 
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'fs'
 import { dirname, resolve, join } from 'path'
@@ -37,7 +37,8 @@ const FEATURE = process.env.QA_FEATURE || 'BudgetOpt 2.0 결과 화면'
 
 // ── 환경(target) 판정 ────────────────────────────────────────
 // 신규 회차는 run JSON에 target을 정식 기록한다. 과거 회차(target 필드 없음)는 feature로 유추한다.
-//   'STG Sanity QA' → stg · 'PRD Sanity QA' → prd · 'BudgetOpt 2.0 결과 화면'(로컬 파일럿) → stg
+//   'STG Smoke QA' → stg · 'PRD Smoke QA' → prd · 'BudgetOpt 2.0 결과 화면'(로컬 파일럿) → stg
+//   (과거 회차는 구 라벨 'STG Sanity QA' / 'PRD Sanity QA'일 수 있다 — ^STG/^PRD 접두로 판정하므로 신/구 라벨 모두 동일하게 분류된다)
 //   그 외/미매칭 → unknown
 function targetFromFeature(feature) {
   const f = feature || ''
@@ -450,7 +451,7 @@ function renderIndex() {
   <div class="lead">마지막 실행 <b>${esc(fmtDate(latestOverall))}</b> · 총 ${runs.length}회차 · 회차를 누르면 그 회차만 한 화면에 보여요</div>
   ${list}
   <div class="foot">
-    실행: <code>node e2e/run-sanity.mjs</code> · 재생성: <code>node e2e/report.mjs --regen</code> · 회차 페이지: <code>e2e/results/reports/</code>
+    실행: <code>node e2e/run-smoke.mjs</code> · 재생성: <code>node e2e/report.mjs --regen</code> · 회차 페이지: <code>e2e/results/reports/</code>
   </div>`
   return shell('ReadySet · QA 회차 목록', body)
 }

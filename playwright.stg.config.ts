@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
 // ─────────────────────────────────────────────────────────────────────────────
-// STG Sanity QA 전용 Playwright 설정 — 라이브 STG/prd에 CDP로 붙어 실행
+// STG Smoke QA 전용 Playwright 설정 — 라이브 STG/prd에 CDP로 붙어 실행
 //
 // 로컬 설정(playwright.config.ts)과 분리한다. 로컬은 webServer로 localhost:3000을
 // 자동 기동하지만, 여기서는 사용자가 미리 로그인해 둔 실제 Chrome(CDP :9222)에

@@ -1,6 +1,6 @@
-# ReadySet · STG Sanity QA (Playwright over CDP)
+# ReadySet · STG Smoke QA (Playwright over CDP)
 
-배포 때마다 반복하던 수기 sanity QA를 자동화한다. **라이브 STG**(기본)에, 사용자가
+배포 때마다 반복하던 수기 smoke QA를 자동화한다. **라이브 STG**(기본)에, 사용자가
 미리 로그인해 둔 실제 Chrome에 CDP로 붙어(`chromium.connectOverCDP`) 기존 로그인
 세션을 그대로 재사용해 돌린다. (로컬 dev 서버 흐름인 `e2e/README.md`와는 별개다.)
 
@@ -13,7 +13,7 @@
 ## 0. Quick Start (처음이라면 이것만)
 
 **처음 1회**: 디버그 Chrome 띄우고(§1) → 그 창에서 STG 로그인 → 고정 픽스처 슬롯 셋업 1회(§2.5).
-**매 배포 때**: 디버그 Chrome이 로그인된 상태인지 확인 → **`node e2e/run-sanity.mjs` 한 줄** → 끝에 출력되는 '이번 회차' 페이지 확인(캡처용).
+**매 배포 때**: 디버그 Chrome이 로그인된 상태인지 확인 → **`node e2e/run-smoke.mjs` 한 줄** → 끝에 출력되는 '이번 회차' 페이지 확인(캡처용).
 
 ```bash
 # 0) (최초 1회) 디버그 Chrome 실행 → 열린 창에서 https://stg.readyset.adly.co.kr/slotboard 로그인
@@ -27,20 +27,28 @@ curl -s http://localhost:9222/json/version
 # 2) (최초 1회) 고정 픽스처 슬롯 셋업 — 목록/결과/비교/SpinX 테스트가 재사용할 데이터 채우기
 QA_VERSION=v1.2.0 npx playwright test e2e/stg/setup-fixture-slot.spec.ts --config=playwright.stg.config.ts --workers=1
 
-# 3) 전수 sanity 실행 (배포 때마다) — 버전은 푸터에서, 환경은 URL에서 자동 수집·기록된다
-node e2e/run-sanity.mjs
+# 3) 전수 smoke 실행 (배포 때마다) — 버전은 푸터에서, 환경은 URL에서 자동 수집·기록된다
+node e2e/run-smoke.mjs
 
-# 4) 리포트 열기 (run-sanity.mjs가 자동 생성) — 목록 + 회차별 독립 페이지(캡처용)
+# 4) 리포트 열기 (run-smoke.mjs가 자동 생성) — 목록 + 회차별 독립 페이지(캡처용)
 open e2e/results/dashboard.html        # 회차 목록(누르면 그 회차 페이지)
-open e2e/results/reports/<이번 회차>.html  # run-sanity 완료 로그의 '이번 회차' 경로
+open e2e/results/reports/<이번 회차>.html  # run-smoke 완료 로그의 '이번 회차' 경로
 node e2e/report.mjs --regen            # (선택) runs/*.json만으로 목록+전 회차 페이지 재생성
 ```
 
-- **`node e2e/run-sanity.mjs` 하나면 끝.** 래퍼가 디버그 Chrome(§1)의 기존 page에 CDP로 붙어 **버전은 라이브 푸터**(`ReadySet Platform vX.Y.Z`)에서, **환경은 현재 URL 호스트**(`stg.` 유무)에서 자동 수집한 뒤, 그 값으로 전수 실행(@setup 제외, `--workers=1`)하고 끝나면 `report.mjs`까지 자동 호출한다. **사람이 버전·환경을 손입력하지 않는다** → 깜빡/오입력·실제 배포 버전 불일치가 사라진다(예전엔 `QA_VERSION=v1.2.0`을 손으로 넣다 라이브 푸터와 어긋남).
+- **`node e2e/run-smoke.mjs` 하나면 끝.** 래퍼가 디버그 Chrome(§1)의 기존 page에 CDP로 붙어 **버전은 라이브 푸터**(`ReadySet Platform vX.Y.Z`)에서, **환경은 현재 URL 호스트**(`stg.` 유무)에서 자동 수집한 뒤, 그 값으로 전수 실행(@setup 제외, `--workers=1`)하고 끝나면 `report.mjs`까지 자동 호출한다. **사람이 버전·환경을 손입력하지 않는다** → 깜빡/오입력·실제 배포 버전 불일치가 사라진다(예전엔 `QA_VERSION=v1.2.0`을 손으로 넣다 라이브 푸터와 어긋남).
 - **반드시 지킬 전제**: ① 디버그 Chrome(§1)이 떠서 STG(또는 PRD)에 로그인돼 있어야 한다(테스트는 로그인하지 않음). ② 공유 Chrome이라 `--workers=1`(래퍼가 고정). ③ 자동 감지 실패(푸터 미검출·환경 미판정) 시 조용히 넘어가지 않고 명확히 에러로 멈춘다 — 그때만 아래 override를 쓴다.
-- **override(자동 감지 생략)**: `node e2e/run-sanity.mjs --version v1.2.0 --target prd` (또는 `QA_VERSION`/`QA_TARGET`/`QA_BASE_URL` 환경변수). 인자/환경변수가 있으면 그 값이 우선한다 — 기존 수동 주입도 그대로 동작.
-- **PRD에서 돌릴 때**: 같은 Chrome을 PRD(`https://readyset.adly.co.kr`)에 로그인해 두고 `node e2e/run-sanity.mjs`만 실행하면 URL에서 `prd`가 자동 판정된다. BudgetOpt 2.0은 PRD 배포됨(v1.2.0) — BO 생성·**BO 목록계열(목록/검색/필터/정렬/페이징)은 PRD 포함**(고정 슬롯에 BO 11건 채움), BO **결과/SpinX 계열만 완료(Completed) BO 미확보로 제외**된다(§6).
+- **override(자동 감지 생략)**: `node e2e/run-smoke.mjs --version v1.2.0 --target prd` (또는 `QA_VERSION`/`QA_TARGET`/`QA_BASE_URL` 환경변수). 인자/환경변수가 있으면 그 값이 우선한다 — 기존 수동 주입도 그대로 동작.
+- **PRD에서 돌릴 때**: 같은 Chrome을 PRD(`https://readyset.adly.co.kr`)에 로그인해 두고 `node e2e/run-smoke.mjs`만 실행하면 URL에서 `prd`가 자동 판정된다. BudgetOpt 2.0은 PRD 배포됨(v1.2.0) — BO 생성·**BO 목록계열(목록/검색/필터/정렬/페이징)은 PRD 포함**(고정 슬롯에 BO 11건 채움), BO **결과/SpinX 계열만 완료(Completed) BO 미확보로 제외**된다(§6).
 - 더 자세히: 부분 실행 레시피 §2.2 · 고정 슬롯 셋업 §2.5 · 다양화 규칙 §2.6 · 환경변수 §3 · 안전 규칙 §4 · 리포트 §5 · PRD §6.
+
+
+### 용어 정의
+
+- **Smoke(전수)**: 배포 직후 전 모듈 핵심 기능을 얇고 넓게 확인한다. `node e2e/run-smoke.mjs`. 이 빌드가 본격 QA를 할 수 있는 상태인지 판단한다.
+- **핵심만 빠르게**: `--grep @critical`. Smoke의 부분집합이다.
+- **Sanity(핀포인트)**: 수정 후 해당 영역만 깊게 확인한다. `--grep <TC ID>` 또는 솔루션 스펙 파일 1개 실행(§2.2 레시피의 'TC 1개', '솔루션 1개').
+- 이전 이름: `run-sanity.mjs` / `Sanity QA`. 과거 회차 기록에는 `Sanity QA` 라벨이 남아 있다.
 
 ---
 
@@ -63,7 +71,7 @@ CDP가 열렸는지 확인:
 curl -s http://localhost:9222/json/version   # Chrome/... 가 나오면 OK
 ```
 
-> `node e2e/run-sanity.mjs`(§0/§2)도 테스트와 **같은** 이 디버그 Chrome(CDP :9222)에 붙어 기존
+> `node e2e/run-smoke.mjs`(§0/§2)도 테스트와 **같은** 이 디버그 Chrome(CDP :9222)에 붙어 기존
 > 로그인 page를 재사용한다 — 버전·환경 자동 수집도, 전수 실행도 모두 이 창 하나로 이뤄진다
 > (새 컨텍스트·새 로그인 없음). 포트를 바꿨다면 `QA_CDP_PORT`도 맞춘다(§3).
 
@@ -86,14 +94,14 @@ curl -s http://localhost:9222/json/version   # Chrome/... 가 나오면 OK
 
 ## 2. 실행
 
-**권장(전수 sanity): 래퍼 한 줄.** 버전·환경을 라이브에서 자동 수집·기록하고 리포트까지 생성한다.
+**권장(전수 smoke): 래퍼 한 줄.** 버전·환경을 라이브에서 자동 수집·기록하고 리포트까지 생성한다.
 
 ```bash
-# 전수 sanity (배포 때마다) — 푸터→버전, URL→환경 자동 수집, 리포트 자동 생성
-node e2e/run-sanity.mjs
+# 전수 smoke (배포 때마다) — 푸터→버전, URL→환경 자동 수집, 리포트 자동 생성
+node e2e/run-smoke.mjs
 
 # override가 필요하면 (자동 감지 생략)
-node e2e/run-sanity.mjs --version v1.2.0 --target prd
+node e2e/run-smoke.mjs --version v1.2.0 --target prd
 ```
 
 아래는 래퍼가 내부적으로 묶는 **수동/하위 레벨 경로**다(부분 실행·override·디버깅용). 수동으로 돌릴 땐
@@ -122,7 +130,7 @@ QA_VERSION=v1.2.0 npx playwright test e2e/stg --config=playwright.stg.config.ts 
 
 > **전수 실행 소요 ≈ 6.6분 (리포트 생성까지 포함).** 위 `--grep-invert @setup` 커맨드 기준 벽시계
 > `real 396s`(≈6.6분)에 **80건 중 66 pass / 14 skip / 0 fail**. 이어서
-> `QA_VERSION=v1.2.0 QA_FEATURE="STG Sanity QA" node e2e/report.mjs`로 대시보드 재생성까지 수 초 내 완료.
+> `QA_VERSION=v1.2.0 QA_FEATURE="STG Smoke QA" node e2e/report.mjs`로 대시보드 재생성까지 수 초 내 완료.
 > (완료 fixture 기반이라 시나리오 생성 완료를 기다리지 않음. SpinX는 '중단' 버튼 등장까지만 = 경량.
 > 복제/이동/다운로드 결과계열 반복 진입을 결과 헤더 메뉴 셀렉터 안정화로 줄여 직전 8.0분 → 6.6분.)
 >
@@ -155,8 +163,8 @@ QA_VERSION=v1.2.0 npx playwright test e2e/stg --config=playwright.stg.config.ts 
 
 | 용도 | 대상 지정 | 비고 |
 |---|---|---|
-| **전수 sanity** (배포 후 전체) | `e2e/stg --grep-invert @setup` | 플랫폼 전체 정상 확인. ≈6.6분. 리포트 대표값은 이걸로. |
-| **빠른 스모크** (핵심만) | `e2e/stg --grep @critical` | critical만. 가장 빠름. "최소한 안 깨졌나" 확인용. |
+| **전수 smoke** (배포 후 전체) | `e2e/stg --grep-invert @setup` | 플랫폼 전체 정상 확인. ≈6.6분. 리포트 대표값은 이걸로. |
+| **핵심만 빠르게** | `e2e/stg --grep @critical` | critical만. 가장 빠름. "최소한 안 깨졌나" 확인용. |
 | **솔루션 1개** (파일) | `e2e/stg/budgetopt.spec.ts` | 그 솔루션만 배포했을 때. 파일명만 바꾸면 됨. |
 | **솔루션 여러 개** | `e2e/stg/budgetopt.spec.ts e2e/stg/datashot.spec.ts` | 경로를 공백으로 나열. |
 | **영역 ID로** | `e2e/stg --grep "BUDGET-OPT"` | 파일 대신 TC ID 접두로. 여러 영역은 `--grep "BUDGET-OPT\|REACH-CASTER"`. |
@@ -208,7 +216,7 @@ QA_VERSION=v1.2.0 npx playwright test e2e/stg/setup-fixture-slot.spec.ts --confi
 
 생성물이 "이름만 다르고 옵션은 전부 동일"하면 보드에서 검색/필터/정렬/페이징이
 의미 없어진다("똑같은 것만 생성된다" 지적). 그래서 각 객체의 **기간·예산**을
-결정적 랜덤으로 다르게 골라 채운다. 목적은 **보기 다양**(sanity 수준)이지 커버리지가 아니다.
+결정적 랜덤으로 다르게 골라 채운다. 목적은 **보기 다양**(smoke 수준)이지 커버리지가 아니다.
 
 - **개수 = 목표 13 / 최소 11** (`setup-fixture-slot.spec.ts`의 `TARGET=13`, `MIN=11`).
   - 근거: 세 리스트 모두 **페이지당 10개 고정**(`DatasetList`/`SlotDetail`/`BOScenarioList`의
@@ -246,7 +254,7 @@ QA_VERSION=v1.2.0 npx playwright test e2e/stg/setup-fixture-slot.spec.ts --confi
 | `QA_CDP_PORT` | 디버그 Chrome 포트 | `9222` |
 | `QA_SEED` | 생성물 다양화(기간·예산) 결정적 랜덤 시드. 같은 시드 → 같은 조합 재현(2.6) | `readyset` |
 
-> **자동 수집 — `node e2e/run-sanity.mjs`로 돌리면 `QA_VERSION`/`QA_TARGET`을 생략해도 된다.** 래퍼가
+> **자동 수집 — `node e2e/run-smoke.mjs`로 돌리면 `QA_VERSION`/`QA_TARGET`을 생략해도 된다.** 래퍼가
 > 라이브 **푸터**(`ReadySet Platform vX.Y.Z` — `<footer>` 스코프 + 접두 한정이라 본문의 다른 `v*.*.*`는
 > 잡지 않는다)에서 버전을, **현재 URL 호스트**(`stg.readyset.adly.co.kr`→stg, `readyset.adly.co.kr`→prd)에서
 > 환경을 산출해 자식 프로세스에 주입한다. `--version`/`--target` 인자나 위 환경변수를 직접 주면 그 값이
@@ -270,8 +278,8 @@ QA_VERSION=v1.2.0 npx playwright test e2e/stg/setup-fixture-slot.spec.ts --confi
 ## 5. 리포트 (회차별 독립 페이지 + 회차 목록)
 
 ```bash
-# 보통은 run-sanity.mjs가 자동 호출한다. 수동/부분 실행 후 보관+재생성:
-QA_VERSION=v1.2.0 QA_TARGET=stg QA_FEATURE="STG Sanity QA" node e2e/report.mjs
+# 보통은 run-smoke.mjs가 자동 호출한다. 수동/부분 실행 후 보관+재생성:
+QA_VERSION=v1.2.0 QA_TARGET=stg QA_FEATURE="STG Smoke QA" node e2e/report.mjs
 # 새 회차를 쌓지 않고 기존 runs/*.json만으로 목록+전 회차 페이지 재생성(검증·디자인 수정 후):
 node e2e/report.mjs --regen        # 또는 QA_REGEN_ONLY=1 node e2e/report.mjs
 open e2e/results/dashboard.html
@@ -286,7 +294,7 @@ open e2e/results/dashboard.html
 | `e2e/results/runs/*.json` | 회차 원본(커밋 대상). 위 HTML은 전부 여기서 재생성 가능 |
 
 `reports/`와 `dashboard.html`은 재생성 가능한 산출물이라 `.gitignore` 대상이다.
-`run-sanity.mjs` 완료 로그에 `[run-sanity] 이번 회차: e2e/results/reports/....html` 경로가 출력된다.
+`run-smoke.mjs` 완료 로그에 `[run-smoke] 이번 회차: e2e/results/reports/....html` 경로가 출력된다.
 
 `report.mjs`는 기본적으로 `e2e/results/last-run.json`을 새 회차로 `runs/`에 보관한 뒤 재생성한다.
 `--regen`은 `last-run.json`을 읽지 않으므로 회차가 중복 보관되지 않는다. 제목 형식
@@ -296,7 +304,7 @@ open e2e/results/dashboard.html
 신규 회차 run JSON에는 환경이 `target`(stg|prd) 필드로 기록되고 파일명도
 `v<ver>__<target>__<timestamp>.json`이다. 과거 회차(target 필드 없음·구 파일명)는
 삭제·수정 없이 `feature` 라벨로 환경을 유추한다
-(`STG Sanity QA`→stg, `PRD Sanity QA`→prd, `BudgetOpt 2.0 결과 화면`→stg).
+(`STG Smoke QA`→stg, `PRD Smoke QA`→prd, 구 라벨 `STG/PRD Sanity QA`도 동일, `BudgetOpt 2.0 결과 화면`→stg).
 
 ---
 
@@ -367,10 +375,10 @@ prd 라운드 명령(순서대로):
 QA_TARGET=prd QA_VERSION=v1.2.0 npx playwright test e2e/stg/setup-fixture-slot.spec.ts --config=playwright.stg.config.ts --workers=1
 
 # 2) prd 전수 검증 + 리포트 — 디버그 Chrome을 PRD에 로그인해 두면 래퍼가 URL에서 prd를,
-#    푸터에서 버전을 자동 수집해 'PRD Sanity QA'로 기록한다. BO 계열은 excluded로 분모 밖.
-node e2e/run-sanity.mjs
+#    푸터에서 버전을 자동 수집해 'PRD Smoke QA'로 기록한다. BO 계열은 excluded로 분모 밖.
+node e2e/run-smoke.mjs
 
-#    (자동 감지 대신 명시하려면: node e2e/run-sanity.mjs --version v1.2.0 --target prd)
+#    (자동 감지 대신 명시하려면: node e2e/run-smoke.mjs --version v1.2.0 --target prd)
 ```
 
 #### BudgetOpt 2.0 PRD 배포(v1.2.0) 반영 현황 — 완료분 / 다음 단계

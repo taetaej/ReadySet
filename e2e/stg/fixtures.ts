@@ -7,7 +7,7 @@ import { fileURLToPath } from 'url'
 const FIXTURE_DIR = path.dirname(fileURLToPath(import.meta.url))
 
 // ─────────────────────────────────────────────────────────────────────────────
-// STG Sanity QA 공용 fixture / 유틸 / 상수
+// STG Smoke QA 공용 fixture / 유틸 / 상수
 //
 // 핵심: Playwright 기본 픽스처는 테스트마다 새 BrowserContext를 만든다 → CDP로 붙은
 // 로그인 세션을 잃는다. 그래서 context/page를 오버라이드해 chromium.connectOverCDP로
@@ -164,7 +164,7 @@ export function testName(suffix: string): string {
 // ── 결정적 랜덤(시드고정) ─────────────────────────────────────────────────────
 // 목적: 생성물이 "이름만 다르고 옵션은 전부 동일" → "똑같은 것만 생성된다"는 지적 해소.
 // 기간·예산 같은 안전 차원(폼 분기 없음·제약 단순)을 객체마다 다르게 선택해 보드에서
-// 검색/필터/정렬/페이징이 실제로 의미 있게 동작하도록 한다(커버리지 목적 아님, sanity 수준).
+// 검색/필터/정렬/페이징이 실제로 의미 있게 동작하도록 한다(커버리지 목적 아님, smoke 수준).
 // 재현성: 같은 QA_SEED → 같은 (salt,index) → 같은 조합. 완전 무작위 금지.
 /**
  * 다양화 시드. QA_SEED 미설정 시 기본 'readyset'(결정성 보장, 회차 간 동일 조합 재현).
