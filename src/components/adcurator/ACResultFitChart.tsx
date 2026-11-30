@@ -41,14 +41,16 @@ interface ACResultFitChartProps {
   result: ACCurationResult
   /** 이어서 질문하기 → SpinX 패널 프리필 (자동 전송 안 함) */
   onAsk: (prefill: string) => void
+  /** Highlights 카드 hover로 연결된 매체·상품 id: 그 막대만 진하게, 나머지는 흐리게 (막대 hover가 우선) */
+  linkedId?: string | null
 }
 
 /**
  * Curation Fit (화면정의서 5장) — Recharts BarChart
- * 막대 = Best Fit 매체·상품별 축 점수 합(단색), hover 시 축별 칸 표시. 그린 = Best Match(별도 표식 없음, 뜻은 Info 툴팁)
+ * 막대 = Best Fit 매체·상품별 축 점수 합(단색), hover 시 축별 칸 표시. 그린 = 종합 적합도 1위(목록 1위, 별도 표식 없음, 뜻은 Info 툴팁)
  * 오른쪽에 Good Fit 일부를 옅은 꼬리로 두어 "더 있다"만 보여 줌(동작 없음)
  */
-export function ACResultFitChart({ result, onAsk }: ACResultFitChartProps) {
+export function ACResultFitChart({ result, onAsk, linkedId = null }: ACResultFitChartProps) {
   const [infoOpen, setInfoOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
   const [W, setW] = useState(720)
@@ -134,16 +136,16 @@ export function ACResultFitChart({ result, onAsk }: ACResultFitChartProps) {
             <Info size={14} />
           </button>
           {infoOpen && (
-            <div className="absolute top-full left-0 mt-2 w-[320px] bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-lg p-3 shadow-[0_10px_15px_-3px_rgb(0_0_0/0.1)] z-[100] text-[12px] leading-[1.6] text-[hsl(var(--muted-foreground))]">
+            <div className="absolute top-full left-0 mt-2 w-[320px] bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-lg p-3 shadow-lg z-[100] text-[12px] leading-[1.6] text-[hsl(var(--muted-foreground))]">
               <div className="font-semibold text-[hsl(var(--foreground))] mb-1.5">Curation Fit</div>
               Best Fit 매체·상품을 적합도 점수 합이 높은 순으로 보여 줍니다. 막대에 마우스를 올리면 평가 축별로 Best Fit 중 상위 몇 %인지 볼 수 있습니다.
               {/* 차트에 별도 표식이 없으므로 그린의 뜻을 견본과 함께 먼저 말함 */}
               <div className="mt-2.5 pt-2.5 border-t border-[hsl(var(--border))]">
                 <div className="flex items-center gap-1.5 font-semibold text-[hsl(var(--foreground))]">
                   <i aria-hidden className="inline-block w-[10px] h-[10px] rounded-[2px] bg-[hsl(var(--bo-accent))]" />
-                  Best Match
+                  그린 막대가 종합 적합도 1위입니다.
                 </div>
-                <div className="mt-0.5 text-[11px]">가중치를 반영한 종합 적합도 1위라, 단순 점수 합 순서와 다를 수 있습니다.</div>
+                <div className="mt-0.5 text-[11px]">목록 1위와 같은 매체·상품입니다.</div>
               </div>
             </div>
           )}
@@ -194,7 +196,7 @@ export function ACResultFitChart({ result, onAsk }: ACResultFitChartProps) {
                   <FitBarShape
                     {...(props as BarShapeProps)}
                     result={result}
-                    activeId={activeId}
+                    activeId={activeId ?? linkedId}
                     grown={grown}
                     bestCount={best.length}
                   />
@@ -339,7 +341,7 @@ function ChartTooltip({ item, result, bestItems }: { item: ACResultItem; result:
   const isBM = item.id === result.bestMatchId
   const axesTopFirst = result.axes.map((ax, k) => ({ ax, k })).reverse()
   return (
-    <div className="bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-lg px-3 py-2.5 shadow-[0_8px_24px_rgb(0_0_0/0.14)] text-[12px] leading-[1.6] max-w-[300px]">
+    <div className="bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-lg px-3 py-2.5 shadow-lg text-[12px] leading-[1.6] max-w-[300px]">
       <div className="text-[hsl(var(--muted-foreground))]">{item.mediaName}</div>
       <div className="font-semibold text-[hsl(var(--foreground))] break-all">{item.productName}</div>
       <div className="mt-1.5 pt-1.5 border-t border-[hsl(var(--border))] flex flex-col gap-0.5">
