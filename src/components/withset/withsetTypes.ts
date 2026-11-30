@@ -1,4 +1,4 @@
-// groundTypes.ts — WithSet(가칭) 라이브러리 · 인사이트 맵 · 대화 세션 타입
+// withsetTypes.ts — WithSet(가칭) 라이브러리 · 인사이트 맵 · 대화 세션 타입
 
 export type AudienceLevel = 'public' | 'internal'
 export type Viewer = 'internal' | 'external'
@@ -113,7 +113,7 @@ export interface Scenario {
   summary: string
 }
 
-export interface GroundSlot { id: string; title: string; advertiser: string }
+export interface WithSetSlot { id: string; title: string; advertiser: string }
 
 export interface Link {
   sourceId: string
@@ -128,7 +128,7 @@ export type CitationRef =
   | { type: 'news'; id: string }
   | { type: 'scenario'; id: string }
 
-export interface GroundAnswer {
+export interface WithSetAnswer {
   verdict: string
   paragraphs: string[]
   citations: CitationRef[]
@@ -139,11 +139,11 @@ export interface GroundAnswer {
   patch?: FlowPatch
 }
 
-export interface GroundTurn {
+export interface WithSetTurn {
   id: string
   question: string
   viewer: Viewer
-  answer: GroundAnswer
+  answer: WithSetAnswer
 }
 
 /** 대화 세션 (개인). 답은 질문·권한으로 결정적으로 다시 만들 수 있어 질문만 저장한다 */
@@ -155,7 +155,7 @@ export interface SessionOrigin {
   label: string
   path: string
 }
-export interface GroundSession {
+export interface WithSetSession {
   id: string
   title: string
   viewer: Viewer

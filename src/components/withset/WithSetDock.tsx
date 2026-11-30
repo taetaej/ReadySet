@@ -1,22 +1,22 @@
-// GroundDock.tsx — 어느 화면에서든 오른쪽에서 여는 SpinX
+// WithSetDock.tsx — 어느 화면에서든 오른쪽에서 여는 SpinX
 //  · 보던 화면은 그대로. 지금 보는 대상(origin)이 맥락으로 붙는다
 //  · 같은 대상에서 오늘 시작한 대화가 있으면 이어 쓴다
 //  · 대화는 모두 WithSet "최근 대화"에 쌓이고, "크게 보기"로 대화 화면에 간다
-// 열기: window 이벤트 'ground:dock' (detail: { question?: string }) 또는 open prop
+// 열기: window 이벤트 'withset:dock' (detail: { question?: string }) 또는 open prop
 
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowUp, ArrowRight, Maximize2, Plus, X } from 'lucide-react'
 import { SpinXOrb } from '../spinx/SpinXOrb'
-import { ChatThread } from './GroundSpinX'
-import { createSession, latestFor, useSessions } from './groundSessions'
+import { ChatThread } from './WithSetSpinX'
+import { createSession, latestFor, useSessions } from './withsetSessions'
 import { suggestionsFor } from './spinxContext'
 import { useViewer } from './useViewer'
-import type { SessionOrigin } from './groundTypes'
+import type { SessionOrigin } from './withsetTypes'
 
-export const openDock = (question?: string) => window.dispatchEvent(new CustomEvent('ground:dock', { detail: { question } }))
+export const openDock = (question?: string) => window.dispatchEvent(new CustomEvent('withset:dock', { detail: { question } }))
 
-export function GroundDock({ origin }: { origin: SessionOrigin }) {
+export function WithSetDock({ origin }: { origin: SessionOrigin }) {
   const navigate = useNavigate()
   const [viewer] = useViewer()
   const sessions = useSessions()
@@ -41,15 +41,15 @@ export function GroundDock({ origin }: { origin: SessionOrigin }) {
       const prev = latestFor(origin.id)
       if (q) {
         // 같은 대상의 오늘 대화가 있으면 거기에 이어 묻는다
-        if (prev) { setSid(prev.id); setFresh(false); setTimeout(() => window.dispatchEvent(new CustomEvent('ground:dock-ask', { detail: q })), 0) }
+        if (prev) { setSid(prev.id); setFresh(false); setTimeout(() => window.dispatchEvent(new CustomEvent('withset:dock-ask', { detail: q })), 0) }
         else ask(q)
       } else {
         setSid(prev?.id ?? null); setFresh(false)
         setTimeout(() => ref.current?.focus(), 50)
       }
     }
-    window.addEventListener('ground:dock', onOpen)
-    return () => window.removeEventListener('ground:dock', onOpen)
+    window.addEventListener('withset:dock', onOpen)
+    return () => window.removeEventListener('withset:dock', onOpen)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [origin.id, viewer])
 

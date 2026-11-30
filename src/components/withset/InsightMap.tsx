@@ -9,10 +9,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight, Search, SlidersHorizontal, X } from 'lucide-react'
-import type { Viewer, Link, ThemeId } from './groundTypes'
+import type { Viewer, Link, ThemeId } from './withsetTypes'
 import {
   SCENARIOS, THEMES, GROUND_SLOTS, isActive, visibleReports, findingLinks, findFinding, findScenario, findSlot, findReport, reportOf, themeOf, fmtMD,
-} from './groundData'
+} from './withsetData'
 
 type Kind = 'report' | 'finding' | 'scenario'
 interface N { id: string; kind: Kind; label: string; sub: string; deg: number; x: number; y: number; vx: number; vy: number; fixed?: boolean; dim?: boolean; sample?: boolean }

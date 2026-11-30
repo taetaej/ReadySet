@@ -1,11 +1,11 @@
-// GroundTools.tsx — /withset/tools · SpinX가 쓸 수 있는 도구(MCP)
+// WithSetTools.tsx — /withset/tools · SpinX가 쓸 수 있는 도구(MCP)
 //  1) 매체 MCP: 광고주(Slot) 단위로 연결, 실측을 가져온다 (대표 장면 3의 데이터 입구)
 //  2) 사내 공통: 회사가 미리 연결해 둔 도구. 켜고 끄기만
 //  3) 직접 등록: 내가 쓰는 MCP 서버를 등록. 관리자 검토 전에는 나만, 쓸 때마다 SpinX가 허락을 구한다
 
 import { useState } from 'react'
 import { Building2, Plug, Plus, User, X } from 'lucide-react'
-import { GroundLayout } from './GroundLayout'
+import { WithSetLayout } from './WithSetLayout'
 
 const MEDIA = [
   { name: '메타', account: '삼성전자 · 광고 계정 2개', sync: '11.11 09:00', on: true },
@@ -27,7 +27,7 @@ const MINE_INIT: Mine[] = [
   { id: 'm1', name: '광고주 주간 리포트 시트', url: 'https://mcp.example.internal/sheets', auth: 'OAuth', scope: '나만', status: '사용 중' },
 ]
 
-export function GroundTools() {
+export function WithSetTools() {
   const [common, setCommon] = useState(COMMON_INIT)
   const [mine, setMine] = useState<Mine[]>(MINE_INIT)
   const [open, setOpen] = useState(false)
@@ -41,7 +41,7 @@ export function GroundTools() {
   }
 
   return (
-    <GroundLayout title="Tools - WithSet">
+    <WithSetLayout title="Tools - WithSet">
       <div className="gd-container gd-page">
         <header className="gd-page-head">
           <h1 className="gd-page-title">Tools</h1>
@@ -121,6 +121,6 @@ export function GroundTools() {
           </div>
         </section>
       </div>
-    </GroundLayout>
+    </WithSetLayout>
   )
 }

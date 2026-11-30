@@ -1,16 +1,16 @@
-// GroundFlowEditor.tsx — /ground/flow/:flowId
+// WithSetFlowEditor.tsx — /withset/flow/:flowId
 // 캔버스(노드 추가 · 드래그 · 연결) + 오른쪽 설정 패널 + 실행 결과
 // 노드 디자인은 인사이트 맵 문법을 잇는다: 무채색 · 1px · 그린은 결론에만
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, BookOpen, Check, Clock, Play, PlusSquare, RefreshCw, Send, Trash2, X, Zap, Hand, Plug } from 'lucide-react'
-import { GroundLayout } from './GroundLayout'
+import { WithSetLayout } from './WithSetLayout'
 import { SpinXOrb } from '../spinx/SpinXOrb'
 import { DRAFTS, FLOWS, NODE_DEFAULT, NODE_META, PALETTE, findFlow, fmtRunAt, type Flow, type FlowEdge, type FlowNode, type FlowNodeKind, type FlowRun } from './flowData'
-import { STATUS_LABEL } from './GroundFlowList'
+import { STATUS_LABEL } from './WithSetFlowList'
 import { findSkillByName } from './skillData'
-import type { FlowPatch } from './groundTypes'
+import type { FlowPatch } from './withsetTypes'
 
 const NW = 240
 const NH = 66
@@ -32,7 +32,7 @@ export function FlowIcon({ kind, size = 15 }: { kind: FlowNodeKind; size?: numbe
 
 type NodeState = 'idle' | 'running' | 'done' | 'failed' | 'skipped'
 
-export function GroundFlowEditor() {
+export function WithSetFlowEditor() {
   const { flowId = '' } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
@@ -72,10 +72,10 @@ export function GroundFlowEditor() {
   const [patched, setPatched] = useState(false)
   useEffect(() => {
     const on = (e: Event) => applyPatch((e as CustomEvent<FlowPatch>).detail)
-    window.addEventListener('ground:apply-patch', on)
+    window.addEventListener('withset:apply-patch', on)
     const st = (location.state as { patch?: FlowPatch } | null)?.patch
     if (st) applyPatch(st)
-    return () => window.removeEventListener('ground:apply-patch', on)
+    return () => window.removeEventListener('withset:apply-patch', on)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -84,7 +84,7 @@ export function GroundFlowEditor() {
   useEffect(() => { document.title = `${flow?.name ?? '워크플로우'} - WithSet` }, [flow?.name])
 
   if (!flow) {
-    return <GroundLayout title="Workflows - WithSet"><div className="gf-page"><p className="gd-page-sub">워크플로우를 찾을 수 없어요.</p></div></GroundLayout>
+    return <WithSetLayout title="Workflows - WithSet"><div className="gf-page"><p className="gd-page-sub">워크플로우를 찾을 수 없어요.</p></div></WithSetLayout>
   }
 
   const update = (p: Partial<Flow>) => setFlow(f => (f ? { ...f, ...p } : f))
@@ -149,7 +149,7 @@ export function GroundFlowEditor() {
   }
 
   return (
-    <GroundLayout title={`${flow.name} - WithSet`}>
+    <WithSetLayout title={`${flow.name} - WithSet`}>
       <div className="gf-editor">
         <header className="gf-bar">
           <button type="button" className="gf-back" onClick={() => navigate('/withset/flow')} aria-label="Workflows"><ArrowLeft size={15} /></button>
@@ -179,7 +179,7 @@ export function GroundFlowEditor() {
               inspector={<Inspector flow={flow} node={selNode} setNode={setNode} remove={removeNode} close={() => setSel(null)} update={update} />} />
           : <Runs flow={flow} idx={runIdx} setIdx={setRunIdx} onCanvas={() => setParams({}, { replace: true })} />}
       </div>
-    </GroundLayout>
+    </WithSetLayout>
   )
 }
 

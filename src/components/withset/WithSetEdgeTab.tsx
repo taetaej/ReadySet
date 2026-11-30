@@ -1,4 +1,4 @@
-// GroundEdgeTab.tsx — SlotBoard 오른쪽 가장자리의 WithSet 탭.
+// WithSetEdgeTab.tsx — SlotBoard 오른쪽 가장자리의 WithSet 탭.
 // 평소엔 얇은 탭으로 붙어 있고, 누르면 옆에서 패널이 밀려 나온다. 세로 중앙에 둬 우하단 SpinX FAB과 겹치지 않는다.
 
 import { useEffect, useRef, useState } from 'react'
@@ -7,13 +7,13 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { ArrowRight, ArrowUp, X } from 'lucide-react'
 import { SpinXOrb } from '../spinx/SpinXOrb'
 import { useViewer } from './useViewer'
-import { visibleReports, visibleNews, findingLinks, findFinding, findScenario, reportOf, SUGGESTED_QUESTIONS, fmtYMD, fmtMD } from './groundData'
-import { createSession } from './groundSessions'
-import './ground.css'
+import { visibleReports, visibleNews, findingLinks, findFinding, findScenario, reportOf, SUGGESTED_QUESTIONS, fmtYMD, fmtMD } from './withsetData'
+import { createSession } from './withsetSessions'
+import './withset.css'
 
 const EASE = [0.16, 1, 0.3, 1] as const
 
-export function GroundEdgeTab() {
+export function WithSetEdgeTab() {
   const navigate = useNavigate()
   const [viewer] = useViewer()
   const reduce = useReducedMotion()

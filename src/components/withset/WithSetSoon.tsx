@@ -1,6 +1,6 @@
-// GroundSoon.tsx — 워크플로우 · 도구(MCP) 자리. 1차에는 무엇이 올지만 조용히 알린다.
+// WithSetSoon.tsx — 워크플로우 · 도구(MCP) 자리. 1차에는 무엇이 올지만 조용히 알린다.
 
-import { GroundLayout } from './GroundLayout'
+import { WithSetLayout } from './WithSetLayout'
 
 const COPY = {
   flow: {
@@ -14,7 +14,7 @@ const COPY = {
   },
   tools: {
     title: 'Tools',
-    lede: '매체 MCP를 연결해 실제 집행 결과를 Ground로 가져와요.',
+    lede: '매체 MCP를 연결해 실제 집행 결과를 WithSet으로 가져와요.',
     points: [
       '광고주(폴더) 단위 토큰 격리와 권한 상속',
       '연결되면 인사이트 맵의 "성과 해석" 군집이 시나리오와 이어져요',
@@ -23,10 +23,10 @@ const COPY = {
   },
 }
 
-export function GroundSoon({ kind }: { kind: 'flow' | 'tools' }) {
+export function WithSetSoon({ kind }: { kind: 'flow' | 'tools' }) {
   const c = COPY[kind]
   return (
-    <GroundLayout title={`${c.title} - WithSet`}>
+    <WithSetLayout title={`${c.title} - WithSet`}>
       <div className="gd-container gd-page gd-soon">
         <h1 className="gd-page-title">{c.title}<span className="gd-rail-soon">Soon</span></h1>
         <p className="gd-page-sub">{c.lede}</p>
@@ -34,6 +34,6 @@ export function GroundSoon({ kind }: { kind: 'flow' | 'tools' }) {
           {c.points.map((p, i) => <li key={p}><span className="gd-fi-no">{String(i + 1).padStart(2, '0')}</span><div><p style={{ margin: 0, color: 'hsl(var(--foreground))' }}>{p}</p></div></li>)}
         </ol>
       </div>
-    </GroundLayout>
+    </WithSetLayout>
   )
 }

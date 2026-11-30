@@ -1,4 +1,4 @@
-// GroundSpinX.tsx — 전역 SpinX
+// WithSetSpinX.tsx — 전역 SpinX
 //  · QuestionOrb: 홈. 질문을 담은 오브 + 입력. 질문하면 새 대화 세션을 만들고 넘어간다
 //  · ChatThread: 대화 세션 안. 이어서 묻고, 근거를 각주로 인용해 답한다
 
@@ -10,11 +10,11 @@ import { SpinXOrb } from '../spinx/SpinXOrb'
 import { DRAFTS, NODE_META, recordChatRun, fmtRunAt, draftFrom, flowFromSteps, notifyFlows } from './flowData'
 import { answerFor, templateFlow } from './spinxContext'
 import { skillFromAnswer } from './skillData'
-import type { GroundTurn, GroundSession, Viewer, CitationRef, FlowPatch, GroundAnswer } from './groundTypes'
+import type { WithSetTurn, WithSetSession, Viewer, CitationRef, FlowPatch, WithSetAnswer } from './withsetTypes'
 import {
   SUGGESTED_QUESTIONS, scope, findFinding, findNews, findScenario, findSlot, reportOf, fmtMD, fmtYMD,
-} from './groundData'
-import { createSession, appendQuestion } from './groundSessions'
+} from './withsetData'
+import { createSession, appendQuestion } from './withsetSessions'
 
 const EASE = [0.16, 1, 0.3, 1] as const
 /** 검색 순서를 그대로 보여준다 — 권한 확인이 검색보다 먼저 일어난다 */
@@ -74,8 +74,8 @@ export function QuestionOrb({ viewer, size = 300 }: { viewer: Viewer; size?: num
   // ⌘K — 홈에 있으면 입력창으로
   useEffect(() => {
     const focus = () => ref.current?.focus()
-    window.addEventListener('ground:focus', focus)
-    return () => window.removeEventListener('ground:focus', focus)
+    window.addEventListener('withset:focus', focus)
+    return () => window.removeEventListener('withset:focus', focus)
   }, [])
 
   const ask = (q: string) => {
@@ -130,7 +130,7 @@ export function QuestionOrb({ viewer, size = 300 }: { viewer: Viewer; size?: num
 // ─────────────────────────────────────────────
 // 대화 세션
 // ─────────────────────────────────────────────
-export function ChatThread({ session, fresh, compact = false }: { session: GroundSession; fresh: boolean; compact?: boolean }) {
+export function ChatThread({ session, fresh, compact = false }: { session: WithSetSession; fresh: boolean; compact?: boolean }) {
   const reduce = useReducedMotion()
   const [input, setInput] = useState('')
   // 새로 들어온 질문 인덱스 — 이 턴만 생각 단계를 보여준다
@@ -146,7 +146,7 @@ export function ChatThread({ session, fresh, compact = false }: { session: Groun
     return () => { if (busy) window.dispatchEvent(new CustomEvent('spinx:busy', { detail: false })) }
   }, [busy])
 
-  const turns: GroundTurn[] = session.questions.map((q, i) => ({ id: `${session.id}-${i}`, question: q, viewer: session.viewer, answer: answerFor(q, session) }))
+  const turns: WithSetTurn[] = session.questions.map((q, i) => ({ id: `${session.id}-${i}`, question: q, viewer: session.viewer, answer: answerFor(q, session) }))
 
   useEffect(() => {
     if (pendingIdx === null) return
@@ -161,15 +161,15 @@ export function ChatThread({ session, fresh, compact = false }: { session: Groun
 
   useEffect(() => {
     const focus = () => ref.current?.focus()
-    window.addEventListener('ground:focus', focus)
-    return () => window.removeEventListener('ground:focus', focus)
+    window.addEventListener('withset:focus', focus)
+    return () => window.removeEventListener('withset:focus', focus)
   }, [])
   // 오른쪽 패널에서 같은 대상의 대화에 이어 묻기
   useEffect(() => {
     if (!compact) return
     const on = (e: Event) => ask((e as CustomEvent<string>).detail)
-    window.addEventListener('ground:dock-ask', on)
-    return () => window.removeEventListener('ground:dock-ask', on)
+    window.addEventListener('withset:dock-ask', on)
+    return () => window.removeEventListener('withset:dock-ask', on)
   })
 
   const ask = (text?: string) => {
@@ -202,7 +202,7 @@ export function ChatThread({ session, fresh, compact = false }: { session: Groun
   )
 }
 
-function Turn({ turn, pending, step, onAsk }: { turn: GroundTurn; pending: boolean; step: number; onAsk: (q: string) => void }) {
+function Turn({ turn, pending, step, onAsk }: { turn: WithSetTurn; pending: boolean; step: number; onAsk: (q: string) => void }) {
   const [active, setActive] = useState<number | null>(null)
   const reduce = useReducedMotion()
   const { answer } = turn
@@ -266,7 +266,7 @@ function Turn({ turn, pending, step, onAsk }: { turn: GroundTurn; pending: boole
 
 /** SpinX가 짠 단계 — 제안이면 "지금 실행", 이미 실행했으면 기록이 자동으로 남는다
  *  실행 = 저장. 다음 행동은 "자동 실행 켜기(반복)" 또는 "실행 결과 보기" */
-function WorkflowBlock({ wf, turnId, question, answer }: { wf: NonNullable<GroundAnswer['workflow']>; turnId: string; question: string; answer: GroundAnswer }) {
+function WorkflowBlock({ wf, turnId, question, answer }: { wf: NonNullable<WithSetAnswer['workflow']>; turnId: string; question: string; answer: WithSetAnswer }) {
   const verdict = answer.verdict
   // Artifacts 본문 — 답 문단(각주 표기 · 저장 안내 제외)과 근거
   const extra = {
@@ -351,7 +351,7 @@ function WorkflowBlock({ wf, turnId, question, answer }: { wf: NonNullable<Groun
 }
 
 /** 이 답의 방식(결론 → 근거 → 할 일)을 Skill로 — 만드는 건 대화에서, 관리는 Skills 메뉴에서 */
-function SaveSkill({ question, answer }: { question: string; answer: GroundAnswer }) {
+function SaveSkill({ question, answer }: { question: string; answer: WithSetAnswer }) {
   const navigate = useNavigate()
   const [saved, setSaved] = useState<string | null>(null)
   return (
@@ -371,7 +371,7 @@ function PatchBlock({ patch }: { patch: FlowPatch }) {
   const already = patch.changes.length > 0 && patch.changes.every(c => c.before === c.title)
   const [done, setDone] = useState(already)
   const apply = () => {
-    if (pathname === `/withset/flow/${patch.flowId}`) window.dispatchEvent(new CustomEvent('ground:apply-patch', { detail: patch }))
+    if (pathname === `/withset/flow/${patch.flowId}`) window.dispatchEvent(new CustomEvent('withset:apply-patch', { detail: patch }))
     else navigate(`/withset/flow/${patch.flowId}`, { state: { patch } })
     setDone(true)
   }

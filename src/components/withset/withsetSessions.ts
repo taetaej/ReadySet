@@ -1,19 +1,19 @@
-// groundSessions.ts — 개인 대화 세션 (프로토타입: localStorage)
+// withsetSessions.ts — 개인 대화 세션 (프로토타입: localStorage)
 // 답은 질문·권한으로 다시 만들 수 있으므로 질문만 저장한다.
 
 import { useSyncExternalStore } from 'react'
-import type { GroundSession, SessionOrigin, Viewer } from './groundTypes'
+import type { WithSetSession, SessionOrigin, Viewer } from './withsetTypes'
 
 const KEY = 'ground-sessions-v1'
 const listeners = new Set<() => void>()
 
-function read(): GroundSession[] {
+function read(): WithSetSession[] {
   if (typeof window === 'undefined') return []
-  try { return JSON.parse(localStorage.getItem(KEY) ?? '[]') as GroundSession[] } catch { return [] }
+  try { return JSON.parse(localStorage.getItem(KEY) ?? '[]') as WithSetSession[] } catch { return [] }
 }
-let cache: GroundSession[] = read()
+let cache: WithSetSession[] = read()
 
-function write(next: GroundSession[]) {
+function write(next: WithSetSession[]) {
   cache = next
   localStorage.setItem(KEY, JSON.stringify(next))
   listeners.forEach(l => l())
@@ -37,7 +37,7 @@ export function deleteSession(id: string) { write(cache.filter(s => s.id !== id)
 
 export const getSession = (id: string) => cache.find(s => s.id === id)
 
-export function useSessions(): GroundSession[] {
+export function useSessions(): WithSetSession[] {
   return useSyncExternalStore(
     l => { listeners.add(l); return () => { listeners.delete(l) } },
     () => cache,

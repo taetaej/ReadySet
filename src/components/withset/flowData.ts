@@ -231,4 +231,4 @@ export function recordChatRun(id: string, name: string, desc: string, steps: Flo
 }
 
 /** 워크플로우 목록 갱신 알림 (대화에서 실행·자동 실행 켜기) */
-export const notifyFlows = () => window.dispatchEvent(new Event('ground:flows'))
+export const notifyFlows = () => window.dispatchEvent(new Event('withset:flows'))

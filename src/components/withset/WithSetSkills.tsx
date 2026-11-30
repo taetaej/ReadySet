@@ -1,18 +1,18 @@
-// GroundSkills.tsx — /withset/skills · /withset/skills/:id
+// WithSetSkills.tsx — /withset/skills · /withset/skills/:id
 // Skill = 자료를 만드는 "방법". 언제 쓰는지 · 어떻게 만드는지 · 어디에 쓰였는지만 보여준다. 만드는 건 대화에서.
 
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, FileText, MessageSquare, Workflow } from 'lucide-react'
-import { GroundLayout } from './GroundLayout'
-import { GroundDock, openDock } from './GroundDock'
+import { WithSetLayout } from './WithSetLayout'
+import { WithSetDock, openDock } from './WithSetDock'
 import { listSkills, findSkill, usageOf } from './skillData'
 
-export function GroundSkills() {
+export function WithSetSkills() {
   const navigate = useNavigate()
   const items = listSkills()
 
   return (
-    <GroundLayout title="Skills - WithSet">
+    <WithSetLayout title="Skills - WithSet">
       <div className="gd-container gd-page">
         <header className="gd-page-head">
           <h1 className="gd-page-title">Skills</h1>
@@ -36,7 +36,7 @@ export function GroundSkills() {
           })}
         </div>
       </div>
-    </GroundLayout>
+    </WithSetLayout>
   )
 }
 
@@ -47,18 +47,18 @@ export function SkillDetail() {
 
   if (!s) {
     return (
-      <GroundLayout title="Skills - WithSet">
+      <WithSetLayout title="Skills - WithSet">
         <div className="gd-container gd-page">
           <button type="button" className="gd-back" onClick={() => navigate('/withset/skills')}><ArrowLeft size={14} />Skills</button>
           <h1 className="gd-d-title" style={{ marginTop: 24, fontSize: 24 }}>Skill을 찾을 수 없어요</h1>
         </div>
-      </GroundLayout>
+      </WithSetLayout>
     )
   }
   const u = usageOf(s)
 
   return (
-    <GroundLayout title={`${s.name} - WithSet`}>
+    <WithSetLayout title={`${s.name} - WithSet`}>
       <div className="gd-container">
         <div className="gd-detail">
           <article>
@@ -104,7 +104,7 @@ export function SkillDetail() {
           </aside>
         </div>
       </div>
-      <GroundDock origin={{ type: 'skill', id: s.id, label: s.name, path: `/withset/skills/${s.id}` }} />
-    </GroundLayout>
+      <WithSetDock origin={{ type: 'skill', id: s.id, label: s.name, path: `/withset/skills/${s.id}` }} />
+    </WithSetLayout>
   )
 }

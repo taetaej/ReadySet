@@ -14,8 +14,8 @@ import { DatasetDetailRouter } from './components/datashot/DatasetDetailRouter'
 import { BOScenarioListPage } from './components/budgetoptimizer/BOScenarioListPage'
 import { BOCreateScenario } from './components/budgetoptimizer/BOCreateScenario'
 import { BOResult } from './components/budgetoptimizer/BOResult'
-// WithSet (가칭) — Slot 비종속 독립 공간
-import { GroundHome, GroundChat, GroundLibrary, LibraryDetail, GroundFlowList, GroundFlowEditor, GroundArtifacts, ArtifactDetail, GroundSkills, SkillDetail, GroundTools } from './components/ground'
+// WithSet — Slot 비종속 독립 공간
+import { WithSetHome, WithSetChat, WithSetLibrary, LibraryDetail, WithSetFlowList, WithSetFlowEditor, WithSetArtifacts, ArtifactDetail, WithSetSkills, SkillDetail, WithSetTools } from './components/withset'
 
 // Ad Curator 컴포넌트
 import { ACCurationListPage } from './components/adcurator/ACCurationListPage'
@@ -52,17 +52,17 @@ function App() {
         <Route path="/budgetopt" element={<BOScenarioListPage />} />
         <Route path="/budgetopt/scenario/new" element={<BOCreateScenario />} />
         <Route path="/budgetopt/scenario/:id/result" element={<BOResult />} />
-        <Route path="/withset" element={<GroundHome />} />
-        <Route path="/withset/chat/:sessionId" element={<GroundChat />} />
-        <Route path="/withset/library" element={<GroundLibrary />} />
+        <Route path="/withset" element={<WithSetHome />} />
+        <Route path="/withset/chat/:sessionId" element={<WithSetChat />} />
+        <Route path="/withset/library" element={<WithSetLibrary />} />
         <Route path="/withset/library/:id" element={<LibraryDetail />} />
-        <Route path="/withset/artifacts" element={<GroundArtifacts />} />
+        <Route path="/withset/artifacts" element={<WithSetArtifacts />} />
         <Route path="/withset/artifacts/:id" element={<ArtifactDetail />} />
-        <Route path="/withset/skills" element={<GroundSkills />} />
+        <Route path="/withset/skills" element={<WithSetSkills />} />
         <Route path="/withset/skills/:id" element={<SkillDetail />} />
-        <Route path="/withset/flow" element={<GroundFlowList />} />
-        <Route path="/withset/flow/:flowId" element={<GroundFlowEditor />} />
-        <Route path="/withset/tools" element={<GroundTools />} />
+        <Route path="/withset/flow" element={<WithSetFlowList />} />
+        <Route path="/withset/flow/:flowId" element={<WithSetFlowEditor />} />
+        <Route path="/withset/tools" element={<WithSetTools />} />
         <Route path="/withset/*" element={<Navigate to="/withset" replace />} />
         {/* 예전 이름(Ground) 주소는 새 주소로 */}
         <Route path="/ground/*" element={<LegacyGround />} />

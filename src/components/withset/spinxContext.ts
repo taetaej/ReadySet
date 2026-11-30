@@ -3,13 +3,13 @@
 //  · 라이브러리: 보고 있는 리포트와 비슷한 분석 · 내 시나리오 해당 여부
 //  · 그 밖은 전역 답(answerQuestion)
 
-import type { GroundAnswer, GroundSession, SessionOrigin, Viewer, CitationRef } from './groundTypes'
-import { answerQuestion, findReport, visibleReports, linksForSource, findScenario, themeOf } from './groundData'
+import type { WithSetAnswer, WithSetSession, SessionOrigin, Viewer, CitationRef } from './withsetTypes'
+import { answerQuestion, findReport, visibleReports, linksForSource, findScenario, themeOf } from './withsetData'
 import { FLOWS, DRAFTS, findFlow, NODE_META, type Flow } from './flowData'
 
-export const answerFor = (q: string, s: Pick<GroundSession, 'viewer' | 'origin'>) => answerIn(q, s.viewer, s.origin)
+export const answerFor = (q: string, s: Pick<WithSetSession, 'viewer' | 'origin'>) => answerIn(q, s.viewer, s.origin)
 
-export function answerIn(q: string, viewer: Viewer, origin?: SessionOrigin): GroundAnswer {
+export function answerIn(q: string, viewer: Viewer, origin?: SessionOrigin): WithSetAnswer {
   if (origin?.type === 'workflow') return origin.id === 'flow-new' ? newFlow(q) : aboutFlow(q, origin.id, viewer)
   if (origin?.type === 'library' && origin.id.startsWith('WR-')) return aboutReport(q, origin.id, viewer) ?? answerQuestion(q, viewer)
   if (origin?.type === 'artifact') return aboutArtifact(q, origin.label)
@@ -35,7 +35,7 @@ const getFlow = (id: string): Flow | undefined => DRAFTS.get(id) ?? findFlow(id)
 const citeOf = (id: string): CitationRef => (id.startsWith('MN-') ? { type: 'news', id } : id.startsWith('WR-') && !id.includes('-F') ? { type: 'finding', id: `${id}-F1` } : { type: 'finding', id })
 
 // ── 워크플로우: 새로 만들기 ──
-function newFlow(q: string): GroundAnswer {
+function newFlow(q: string): WithSetAnswer {
   const tpl = /리포트/.test(q) ? 'FL-03' : /제안|1억|만들어/.test(q) ? 'FL-02' : 'FL-01'
   const f = findFlow(tpl)!
   const steps = [...f.nodes].sort((a, b) => a.y - b.y || a.x - b.x).map(n => ({ kind: n.kind, title: n.title, result: n.sub }))
@@ -52,7 +52,7 @@ function newFlow(q: string): GroundAnswer {
 }
 
 // ── 워크플로우: 기존 것에 대해 ──
-function aboutFlow(q: string, id: string, viewer: Viewer): GroundAnswer {
+function aboutFlow(q: string, id: string, viewer: Viewer): WithSetAnswer {
   const f = getFlow(id)
   if (!f) return answerQuestion(q, viewer)
   const last = f.runs[0]
@@ -85,7 +85,7 @@ function aboutFlow(q: string, id: string, viewer: Viewer): GroundAnswer {
   }
 }
 
-function patchFor(q: string, f: Flow): GroundAnswer {
+function patchFor(q: string, f: Flow): WithSetAnswer {
   // 1) 대상 좁히기 — "겨울 배달 시나리오만"
   if (/만 보게|만 봐/.test(q)) {
     const n = f.nodes.find(x => x.kind === 'library') ?? f.nodes[1]
@@ -121,7 +121,7 @@ function patchFor(q: string, f: Flow): GroundAnswer {
 }
 
 // ── 라이브러리: 보고 있는 리포트 ──
-function aboutReport(q: string, id: string, viewer: Viewer): GroundAnswer | null {
+function aboutReport(q: string, id: string, viewer: Viewer): WithSetAnswer | null {
   const r = findReport(id)
   if (!r) return null
   if (/비슷|유사|같은 주제|관련된/.test(q)) {
@@ -163,7 +163,7 @@ function aboutReport(q: string, id: string, viewer: Viewer): GroundAnswer | null
 export const templateFlow = (id?: string) => (id ? FLOWS.find(f => f.id === id) : undefined)
 
 // ── Artifacts: 고치면 새 버전 ──
-function aboutArtifact(q: string, label: string): GroundAnswer {
+function aboutArtifact(q: string, label: string): WithSetAnswer {
   const tone = /톤|광고주|다시 써/.test(q)
   return {
     verdict: tone ? `"${label}"을 광고주용 톤으로 다시 썼어요. 새 버전으로 저장할까요?` : '근거를 하나 더 붙였어요. 새 버전으로 저장할까요?',
@@ -176,7 +176,7 @@ function aboutArtifact(q: string, label: string): GroundAnswer {
 }
 
 // ── Skill: 대화로 고치면 새 버전 ──
-function aboutSkill(q: string, name: string): GroundAnswer {
+function aboutSkill(q: string, name: string): WithSetAnswer {
   if (/만들어|써줘|작성/.test(q) && !/바꿔/.test(q)) {
     return {
       verdict: `"${name}" 방식으로 만들려면 대상 시나리오나 결과가 필요해요. 어떤 걸로 만들까요?`,

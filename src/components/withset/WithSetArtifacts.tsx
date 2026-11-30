@@ -1,20 +1,20 @@
-// GroundArtifacts.tsx — /withset/artifacts · /withset/artifacts/:id
+// WithSetArtifacts.tsx — /withset/artifacts · /withset/artifacts/:id
 // Artifacts: 대화 · 워크플로우에서 만든 자료. "무엇이고 · 어디서 왔고 · 무엇을 근거로 했나"만 보여준다.
 
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, MessageSquare, Sparkles, Workflow } from 'lucide-react'
-import { GroundLayout } from './GroundLayout'
-import { GroundDock, openDock } from './GroundDock'
+import { WithSetLayout } from './WithSetLayout'
+import { WithSetDock, openDock } from './WithSetDock'
 import { listArtifacts, findArtifact, fmtAt } from './artifactData'
-import { findScenario } from './groundData'
+import { findScenario } from './withsetData'
 import { findSkillByName } from './skillData'
 
-export function GroundArtifacts() {
+export function WithSetArtifacts() {
   const navigate = useNavigate()
   const items = listArtifacts()
 
   return (
-    <GroundLayout title="Artifacts - WithSet">
+    <WithSetLayout title="Artifacts - WithSet">
       <div className="gd-container gd-page">
         <header className="gd-page-head">
           <h1 className="gd-page-title">Artifacts</h1>
@@ -39,7 +39,7 @@ export function GroundArtifacts() {
           {!items.length && <p className="gd-page-sub" style={{ padding: '20px 4px' }}>아직 만든 자료가 없어요.</p>}
         </div>
       </div>
-    </GroundLayout>
+    </WithSetLayout>
   )
 }
 
@@ -50,18 +50,18 @@ export function ArtifactDetail() {
 
   if (!a) {
     return (
-      <GroundLayout title="Artifacts - WithSet">
+      <WithSetLayout title="Artifacts - WithSet">
         <div className="gd-container gd-page">
           <button type="button" className="gd-back" onClick={() => navigate('/withset/artifacts')}><ArrowLeft size={14} />Artifacts</button>
           <h1 className="gd-d-title" style={{ marginTop: 24, fontSize: 24 }}>자료를 찾을 수 없어요</h1>
         </div>
-      </GroundLayout>
+      </WithSetLayout>
     )
   }
   const sk = a.skill ? findSkillByName(a.skill) : undefined
 
   return (
-    <GroundLayout title={`${a.title} - WithSet`}>
+    <WithSetLayout title={`${a.title} - WithSet`}>
       <div className="gd-container">
         <div className="gd-detail">
           <article>
@@ -111,7 +111,7 @@ export function ArtifactDetail() {
           </aside>
         </div>
       </div>
-      <GroundDock origin={{ type: 'artifact', id: a.id, label: a.title, path: `/withset/artifacts/${a.id}` }} />
-    </GroundLayout>
+      <WithSetDock origin={{ type: 'artifact', id: a.id, label: a.title, path: `/withset/artifacts/${a.id}` }} />
+    </WithSetLayout>
   )
 }

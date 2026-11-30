@@ -1,15 +1,15 @@
-// GroundChat.tsx — /ground/chat/:sessionId. 대화 세션.
+// WithSetChat.tsx — /withset/chat/:sessionId. 대화 세션.
 // 오른쪽에 "이 대화가 쓴 근거"를 모아 보여준다 (홈 인사이트 맵을 대화 단위로 잘라낸 것).
 
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Lock, Trash2 } from 'lucide-react'
-import { GroundLayout } from './GroundLayout'
-import { ChatThread } from './GroundSpinX'
-import { useSessions, deleteSession } from './groundSessions'
+import { WithSetLayout } from './WithSetLayout'
+import { ChatThread } from './WithSetSpinX'
+import { useSessions, deleteSession } from './withsetSessions'
 import { answerFor } from './spinxContext'
-import { findFinding, findNews, findScenario, reportOf, fmtMD } from './groundData'
+import { findFinding, findNews, findScenario, reportOf, fmtMD } from './withsetData'
 
-export function GroundChat() {
+export function WithSetChat() {
   const { sessionId = '' } = useParams()
   const navigate = useNavigate()
   const { state } = useLocation() as { state?: { fresh?: boolean } }
@@ -18,13 +18,13 @@ export function GroundChat() {
 
   if (!session) {
     return (
-      <GroundLayout title="대화 - WithSet">
+      <WithSetLayout title="대화 - WithSet">
         <div className="gd-container gd-page">
           <button type="button" className="gd-back" onClick={() => navigate('/withset')}><ArrowLeft size={14} />Home</button>
           <h1 className="gd-d-title" style={{ marginTop: 24, fontSize: 24 }}>대화를 찾을 수 없어요</h1>
           <p className="gd-d-take">삭제되었거나 다른 브라우저에서 만든 대화예요.</p>
         </div>
-      </GroundLayout>
+      </WithSetLayout>
     )
   }
 
@@ -36,7 +36,7 @@ export function GroundChat() {
   const scenarios = uniq(cites.filter(c => c.type === 'scenario').map(c => c.id))
 
   return (
-    <GroundLayout title={`${session.title} - WithSet`}>
+    <WithSetLayout title={`${session.title} - WithSet`}>
       <div className="gd-chat">
         <div className="gd-chat-main">
           <div className="gd-chat-head">
@@ -84,6 +84,6 @@ export function GroundChat() {
           {cites.length === 0 && <p className="gd-graph-why">아직 인용한 근거가 없어요.</p>}
         </aside>
       </div>
-    </GroundLayout>
+    </WithSetLayout>
   )
 }

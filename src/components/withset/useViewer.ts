@@ -1,7 +1,7 @@
 // useViewer.ts — 프로토타입 권한 시뮬레이션 상태. 여러 컴포넌트가 같은 값을 구독한다.
 
 import { useSyncExternalStore } from 'react'
-import type { Viewer } from './groundTypes'
+import type { Viewer } from './withsetTypes'
 
 const KEY = 'ground-viewer'
 const listeners = new Set<() => void>()

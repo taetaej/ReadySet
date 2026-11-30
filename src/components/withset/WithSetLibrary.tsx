@@ -1,15 +1,15 @@
-// GroundLibrary.tsx — /ground/library. 라이브러리 (독립 메뉴).
+// WithSetLibrary.tsx — /withset/library. 라이브러리 (독립 메뉴).
 // 분석 리포트는 주제별로, 매체 소식은 따로. 매체 소식은 인사이트 맵에 넣지 않는다.
 
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight, ArrowUp, Lock, Search } from 'lucide-react'
-import { GroundDock, openDock } from './GroundDock'
-import { GroundLayout } from './GroundLayout'
+import { WithSetDock, openDock } from './WithSetDock'
+import { WithSetLayout } from './WithSetLayout'
 import { useViewer } from './useViewer'
-import { THEMES, visibleReports, visibleNews, linksForSource, fmtYMD, fmtMD } from './groundData'
+import { THEMES, visibleReports, visibleNews, linksForSource, fmtYMD, fmtMD } from './withsetData'
 
-export function GroundLibrary() {
+export function WithSetLibrary() {
   const navigate = useNavigate()
   const [viewer] = useViewer()
   // 찾기와 묻기를 한 칸에서 — 치는 동안 목록이 걸러지고, Enter면 SpinX에게
@@ -20,7 +20,7 @@ export function GroundLibrary() {
   const ask = () => { if (q.trim()) { openDock(q.trim()); setQ('') } }
 
   return (
-    <GroundLayout title="Library - WithSet">
+    <WithSetLayout title="Library - WithSet">
       <div className="gd-container gd-page">
         <header className="gd-page-head">
           <h1 className="gd-page-title">Library</h1>
@@ -83,7 +83,7 @@ export function GroundLibrary() {
           </div>
         </div>
       </div>
-      <GroundDock origin={{ type: 'library', id: 'library', label: 'Library', path: '/withset/library' }} />
-    </GroundLayout>
+      <WithSetDock origin={{ type: 'library', id: 'library', label: 'Library', path: '/withset/library' }} />
+    </WithSetLayout>
   )
 }

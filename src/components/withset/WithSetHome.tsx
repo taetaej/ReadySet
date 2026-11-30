@@ -1,4 +1,4 @@
-// GroundHome.tsx — /ground
+// WithSetHome.tsx — /withset
 // 첫 화면에 바로 보이는 것: 질문을 담은 오브 + 입력창 (스크롤 없이)
 // 그 아래: 인사이트 맵(필터 포함, 꽉) → 분석 리포트 · 매체 소식 위젯(각각 최신순)
 // 리포트 위젯에 손을 올리면 맵에서 그 리포트가 밝아진다
@@ -6,15 +6,15 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
-import { GroundLayout } from './GroundLayout'
-import { QuestionOrb } from './GroundSpinX'
+import { WithSetLayout } from './WithSetLayout'
+import { QuestionOrb } from './WithSetSpinX'
 import { InsightMap } from './InsightMap'
 import { useViewer } from './useViewer'
-import { visibleReports, visibleNews, findingLinks, fmtMD } from './groundData'
+import { visibleReports, visibleNews, findingLinks, fmtMD } from './withsetData'
 import { SCENES } from './scenes'
-import { createSession } from './groundSessions'
+import { createSession } from './withsetSessions'
 
-export function GroundHome() {
+export function WithSetHome() {
   const [viewer] = useViewer()
   const navigate = useNavigate()
     const [hl, setHl] = useState<string | null>(null)
@@ -24,7 +24,7 @@ export function GroundHome() {
   const scenarioCount = (id: string) => new Set(links.filter(l => reports.find(r => r.id === id)?.findings.some(f => f.id === l.sourceId)).map(l => l.scenarioId)).size
 
   return (
-    <GroundLayout title="WithSet - ReadySet">
+    <WithSetLayout title="WithSet - ReadySet">
       <div className="gd-home3">
         <section className="gd-home3-ask" aria-label="SpinX에게 질문">
           <QuestionOrb viewer={viewer} size={440} />
@@ -110,6 +110,6 @@ export function GroundHome() {
           </section>
         </div>
       </div>
-    </GroundLayout>
+    </WithSetLayout>
   )
 }

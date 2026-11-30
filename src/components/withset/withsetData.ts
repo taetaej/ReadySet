@@ -1,10 +1,10 @@
-// groundData.ts — WithSet 프로토타입 데이터 + 연결 엔진 + 전역 SpinX 응답 시뮬레이션
+// withsetData.ts — WithSet 프로토타입 데이터 + 연결 엔진 + 전역 SpinX 응답 시뮬레이션
 // Vol.1은 Winning Report 원문(AX팀, 2026.11) 수치. Vol.2~15는 AX팀 분석 예정 가설에 붙인 "화면 검토용 가상 결과"(sample: true).
 // 시나리오·매체 소식도 예시 데이터.
 
 import type {
-  Theme, ThemeId, Holiday, Report, Finding, FindingCondition, MediaNews, Scenario, GroundSlot, Link, Viewer, GroundAnswer, CitationRef,
-} from './groundTypes'
+  Theme, ThemeId, Holiday, Report, Finding, FindingCondition, MediaNews, Scenario, WithSetSlot, Link, Viewer, WithSetAnswer, CitationRef,
+} from './withsetTypes'
 import { industryCategories } from '../datashot/types'
 
 export const TODAY = '2026-11-04'
@@ -357,7 +357,7 @@ export const NEWS: MediaNews[] = [
 // ─────────────────────────────────────────────
 // Slot · 시나리오 (예산·증액 여부는 BO 입력값)
 // ─────────────────────────────────────────────
-export const GROUND_SLOTS: GroundSlot[] = [
+export const GROUND_SLOTS: WithSetSlot[] = [
   { id: 'SLT001', title: '삼성 갤럭시 S24 캠페인', advertiser: '삼성전자' },
   { id: 'SLT002', title: 'LG 올레드 TV 런칭 캠페인', advertiser: 'LG전자' },
   { id: 'SLT003', title: '현대 아이오닉 6 마케팅', advertiser: '현대자동차' },
@@ -524,7 +524,7 @@ export const SUGGESTED_QUESTIONS = [
   '이번 달 매체 소식 중 챙겨야 할 거 있어?',
 ]
 
-interface Scripted { match: RegExp; build: (viewer: Viewer) => GroundAnswer }
+interface Scripted { match: RegExp; build: (viewer: Viewer) => WithSetAnswer }
 
 const SCRIPTED: Scripted[] = [
   // ── 대표 장면 3 · 실측 비교 (Phase 3) ──
@@ -676,7 +676,7 @@ const SCRIPTED: Scripted[] = [
 ]
 
 /** 시나리오에 없는 질문 — 라이브러리 전체에서 제목·요약 단어로 근거를 찾아 답한다 */
-function fallback(question: string, viewer: Viewer): GroundAnswer {
+function fallback(question: string, viewer: Viewer): WithSetAnswer {
   const words = question.replace(/[?.,!]/g, ' ').split(/\s+/).filter(w => w.length >= 2)
   const scored = visibleReports(viewer).flatMap(r => r.findings.map(f => ({ r, f })))
     .map(x => ({ ...x, score: words.reduce((n, w) => ([x.r.title, x.f.title, x.f.summary].join(' ').includes(w) ? n + 1 : n), 0) }))
@@ -698,7 +698,7 @@ function fallback(question: string, viewer: Viewer): GroundAnswer {
   }
 }
 
-export function answerQuestion(question: string, viewer: Viewer): GroundAnswer {
+export function answerQuestion(question: string, viewer: Viewer): WithSetAnswer {
   const hit = SCRIPTED.find(s => s.match.test(question))
   const answer = hit ? hit.build(viewer) : fallback(question, viewer)
   const safe = answer.citations.every(c => c.type !== 'news' || canView(findNews(c.id)!.audienceLevel, viewer))

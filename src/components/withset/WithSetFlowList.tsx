@@ -1,26 +1,26 @@
-// GroundFlowList.tsx — /ground/flow
+// WithSetFlowList.tsx — /withset/flow
 // 워크플로우 목록. 만드는 건 대화에서 (SpinX가 실행하면 곧 워크플로우가 된다)
 
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
-import { GroundLayout } from './GroundLayout'
+import { WithSetLayout } from './WithSetLayout'
 import { FLOWS, DRAFTS, NODE_META, fmtRunAt, type Flow, type RunStatus } from './flowData'
-import { FlowIcon } from './GroundFlowEditor'
+import { FlowIcon } from './WithSetFlowEditor'
 
 export const STATUS_LABEL: Record<RunStatus, string> = { success: '완료', running: '실행 중', failed: '멈춤', paused: '일시정지' }
 
-export function GroundFlowList() {
+export function WithSetFlowList() {
   const navigate = useNavigate()
   // 대화에서 실행하면 목록에 바로 반영
   const [, bump] = useState(0)
-  useEffect(() => { const on = () => bump(x => x + 1); window.addEventListener('ground:flows', on); return () => window.removeEventListener('ground:flows', on) }, [])
+  useEffect(() => { const on = () => bump(x => x + 1); window.addEventListener('withset:flows', on); return () => window.removeEventListener('withset:flows', on) }, [])
   // 기록이 있는 것만 (캔버스에서 고치기로 열었다가 실행 안 한 초안은 제외)
   const flows: Flow[] = [...[...DRAFTS.values()].filter(f => f.runs.length).reverse(), ...FLOWS]
 
 
   return (
-    <GroundLayout title="Workflows - WithSet">
+    <WithSetLayout title="Workflows - WithSet">
       <div className="gf-page">
         <header className="gf-head">
           <div>
@@ -56,6 +56,6 @@ export function GroundFlowList() {
           </div>
         </section>
       </div>
-    </GroundLayout>
+    </WithSetLayout>
   )
 }

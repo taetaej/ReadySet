@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { Avatar } from '../common/Avatar'
 import { SpinXOrb } from '../spinx/SpinXOrb'
-import '../ground/ground.css'
+import '../withset/withset.css'
 import { GradeCard } from './GradeCard'
 
 interface GlobalNavBarProps {
@@ -14,10 +14,10 @@ interface GlobalNavBarProps {
 export function GlobalNavBar({ isDarkMode, onToggleDarkMode }: GlobalNavBarProps) {
   const navigate = useNavigate()
   const location = useLocation()
-  const isGround = location.pathname.startsWith('/withset')
+  const isWithSet = location.pathname.startsWith('/withset')
   const [brandHover, setBrandHover] = useState(false)
   // 모드 전환 — 페이지가 바뀌면 GNB가 새로 그려지므로, 직전 모드를 기억해 두었다가 새 화면에서 굴러가게 한다
-  const actualMode = isGround ? 'with' : 'ready'
+  const actualMode = isWithSet ? 'with' : 'ready'
   const [shownMode, setShownMode] = useState<'with' | 'ready'>(() => {
     const from = sessionStorage.getItem('brand-from')
     return (from === 'with' || from === 'ready') && from !== actualMode ? from : actualMode
@@ -34,7 +34,7 @@ export function GlobalNavBar({ isDarkMode, onToggleDarkMode }: GlobalNavBarProps
   const switchMode = () => {
     sessionStorage.setItem('brand-from', actualMode)
     setBrandHover(false)
-    navigate(isGround ? '/slotboard' : '/withset')
+    navigate(isWithSet ? '/slotboard' : '/withset')
   }
   // SpinX가 답하는 중이면 로고 옆 오브도 active
   const [spinxBusy, setSpinxBusy] = useState(false)
@@ -55,7 +55,7 @@ export function GlobalNavBar({ isDarkMode, onToggleDarkMode }: GlobalNavBarProps
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        if (location.pathname === '/withset' || location.pathname.startsWith('/withset/chat/')) window.dispatchEvent(new Event('ground:focus'))
+        if (location.pathname === '/withset' || location.pathname.startsWith('/withset/chat/')) window.dispatchEvent(new Event('withset:focus'))
         else navigate('/withset')
       }
     }
@@ -668,13 +668,13 @@ export function GlobalNavBar({ isDarkMode, onToggleDarkMode }: GlobalNavBarProps
             "Set"은 고정, 앞 단어만 굴러서 바뀐다. hover하면 다른 단어가 아래에서 살짝 비친다. ⌘. 로도 전환 */}
         <div style={{ display: 'flex', alignItems: 'center' }}>
           <a
-            href={isGround ? '/slotboard' : '/withset'}
+            href={isWithSet ? '/slotboard' : '/withset'}
             className="gd-brand"
             onMouseEnter={() => setBrandHover(true)}
             onMouseLeave={() => setBrandHover(false)}
             onFocus={() => setBrandHover(true)}
             onBlur={() => setBrandHover(false)}
-            aria-label={isGround ? 'ReadySet으로 전환' : 'WithSet으로 전환'}
+            aria-label={isWithSet ? 'ReadySet으로 전환' : 'WithSet으로 전환'}
             onClick={(e) => { e.preventDefault(); switchMode() }}
           >
             <span className="gd-brand-stack" data-mode={shownMode}>
@@ -688,9 +688,9 @@ export function GlobalNavBar({ isDarkMode, onToggleDarkMode }: GlobalNavBarProps
               <span className="gd-brand-orb" aria-hidden>
                 <SpinXOrb size={19} motion={spinxBusy ? 'active' : brandHover ? 'hover' : 'idle'} title="" />
               </span>
-              <span className="gd-sr">{isGround ? 'WithSet' : 'ReadySet'}</span>
+              <span className="gd-sr">{isWithSet ? 'WithSet' : 'ReadySet'}</span>
             </span>
-            <span className="gd-brand-tip" role="tooltip">{isGround ? 'ReadySet' : 'WithSet'}으로 전환<kbd>⌘.</kbd></span>
+            <span className="gd-brand-tip" role="tooltip">{isWithSet ? 'ReadySet' : 'WithSet'}으로 전환<kbd>⌘.</kbd></span>
           </a>
         </div>
 

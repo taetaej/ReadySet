@@ -1,4 +1,4 @@
-// LibraryDetail.tsx — /ground/library/:id
+// LibraryDetail.tsx — /withset/library/:id
 // 리포트는 발견 단위로 펼치고, 발견마다 연결된 시나리오와 그 이유를 붙인다.
 // 리포트 원문(서명된 콘텐츠)과 SpinX 해석(동적 생성)은 화면에서 분리한다.
 
@@ -6,16 +6,16 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Lock, Sparkles } from 'lucide-react'
-import { GroundLayout } from './GroundLayout'
+import { WithSetLayout } from './WithSetLayout'
 import { SpinXOrb } from '../spinx/SpinXOrb'
-import { GroundDock, openDock } from './GroundDock'
+import { WithSetDock, openDock } from './WithSetDock'
 import { suggestionsFor } from './spinxContext'
 import { useViewer } from './useViewer'
-import type { Report, Finding, MediaNews, FindingMetric } from './groundTypes'
+import type { Report, Finding, MediaNews, FindingMetric } from './withsetTypes'
 import {
   SCENARIOS, GROUND_SLOTS, isActive, canView, findReport, findNews, findScenario, findSlot,
   linksForSource, interpretReport, fmtYMD, fmtMD, HOLIDAYS, themeOf,
-} from './groundData'
+} from './withsetData'
 
 const EASE = [0.16, 1, 0.3, 1] as const
 
@@ -30,23 +30,23 @@ export function LibraryDetail() {
 
   if (!item || !canView(item.audienceLevel, viewer)) {
     return (
-      <GroundLayout title="WithSet - ReadySet">
+      <WithSetLayout title="WithSet - ReadySet">
         <div className="gd-container gd-page">
           <button type="button" className="gd-back" onClick={back}><ArrowLeft size={14} />Library</button>
           <h1 className="gd-d-title" style={{ marginTop: 28, fontSize: 24 }}>열람할 수 없는 자료예요</h1>
           <p className="gd-d-take">삭제되었거나 현재 권한으로 볼 수 없는 항목이에요.</p>
         </div>
-      </GroundLayout>
+      </WithSetLayout>
     )
   }
 
   return (
-    <GroundLayout title={`${item.title} - WithSet`}>
+    <WithSetLayout title={`${item.title} - WithSet`}>
       <div className="gd-container">
         {report ? <ReportView report={report} onBack={back} /> : <NewsView news={news!} onBack={back} />}
       </div>
-      <GroundDock origin={{ type: 'library', id: item.id, label: report ? `${report.issue} ${report.title}` : news!.title, path: `/withset/library/${item.id}` }} />
-    </GroundLayout>
+      <WithSetDock origin={{ type: 'library', id: item.id, label: report ? `${report.issue} ${report.title}` : news!.title, path: `/withset/library/${item.id}` }} />
+    </WithSetLayout>
   )
 }
 

@@ -1,4 +1,4 @@
-// GroundLayout.tsx — WithSet 공통 셸. GNB + 왼쪽 레일(Home · Library · Artifacts · Workflows · Skills · Tools · Recent) + 작업 영역.
+// WithSetLayout.tsx — WithSet 공통 셸. GNB + 왼쪽 레일(Home · Library · Artifacts · Workflows · Skills · Tools · Recent) + 작업 영역.
 
 import React, { useEffect, useState } from 'react'
 import { NavLink, useNavigate, useParams } from 'react-router-dom'
@@ -6,8 +6,8 @@ import { Home, Library, Workflow, Plug, Plus, MessageSquare, FileText, Sparkles 
 import { GlobalNavBar } from '../layout/GlobalNavBar'
 import { getDarkMode, setDarkMode, toggleDarkMode } from '../../utils/theme'
 import { useViewer } from './useViewer'
-import { useSessions, relDay } from './groundSessions'
-import './ground.css'
+import { useSessions, relDay } from './withsetSessions'
+import './withset.css'
 
 const NAV = [
   { to: '/withset', label: 'Home', icon: Home, end: true },
@@ -18,7 +18,7 @@ const NAV = [
   { to: '/withset/tools', label: 'Tools', icon: Plug, end: false },
 ]
 
-export function GroundLayout({ children, title, bleed = false }: { children: React.ReactNode; title: string; bleed?: boolean }) {
+export function WithSetLayout({ children, title, bleed = false }: { children: React.ReactNode; title: string; bleed?: boolean }) {
   const [isDarkMode, setIsDarkMode] = useState(getDarkMode())
   const [viewer, setViewer] = useViewer()
   const sessions = useSessions()
@@ -33,7 +33,7 @@ export function GroundLayout({ children, title, bleed = false }: { children: Rea
       <GlobalNavBar isDarkMode={isDarkMode} onToggleDarkMode={() => setIsDarkMode(toggleDarkMode())} />
       <div className="gd-shell">
         <aside className="gd-rail" aria-label="WithSet 메뉴">
-          <button type="button" className="gd-rail-ask" onClick={() => { navigate('/withset'); setTimeout(() => window.dispatchEvent(new Event('ground:focus')), 60) }}>
+          <button type="button" className="gd-rail-ask" onClick={() => { navigate('/withset'); setTimeout(() => window.dispatchEvent(new Event('withset:focus')), 60) }}>
             <Plus size={15} aria-hidden /><span>New chat</span><kbd>⌘K</kbd>
           </button>
           <nav className="gd-rail-nav">
