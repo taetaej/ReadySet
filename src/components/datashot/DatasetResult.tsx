@@ -13,7 +13,7 @@ import { maskEmail } from '../../utils/maskEmail'
 import { IndustryModal, MetricsModal, ProductListModal, DetailConditionsModal } from './DatasetDetailModals'
 import { ResultCharts } from './ResultCharts'
 import { ExtractedTable } from './ExtractedTable'
-import { DatasetCurationCta } from './DatasetCurationCta'
+// TODO(DatasetCurationCta): 파일 미커밋으로 빌드 실패 → 임시 제거. 파일 커밋 후 import · 사용처 복원
 import { type FormData, initialFormData } from './createDatasetTypes'
 
 // 지표 데이터(모달 + 개수 공용). 광고상품 공통 지표 성격의 샘플.
@@ -265,7 +265,6 @@ export function DatasetResult() {
         <ExtractedTable />
 
         {/* Ad Curator 연계 CTA 존 (Admin·Marketer만) */}
-        <DatasetCurationCta datasetName={datasetName} industries={headerIndustries} slotData={slotData} />
       </div>
 
       {/* 상세 모달 (돋보기) */}

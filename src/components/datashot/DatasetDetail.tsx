@@ -7,7 +7,7 @@ import { useSidebarState } from '../../hooks/useSidebarState'
 import { maskEmail } from '../../utils/maskEmail'
 import { IndustryModal, AdProductsModal, MetricsModal } from './DatasetDetailModals'
 import { generateSampleData } from './sampleData'
-import { DatasetCurationCta } from './DatasetCurationCta'
+// TODO(DatasetCurationCta): 파일 미커밋으로 빌드 실패 → 임시 제거. 파일 커밋 후 import · 사용처 복원
 
 // 데이터셋 업종 샘플 (대 > 중 > 소)
 const SAMPLE_DATASET_INDUSTRIES = [
@@ -1495,12 +1495,6 @@ export function DatasetDetail({ datasetData: propDatasetData }: DatasetDetailPro
 
           {renderPagination()}
 
-          {/* Ad Curator 연계 CTA 존 (Admin·Marketer만) */}
-          <DatasetCurationCta
-            datasetName={datasetData?.name || '2024 Q1 Meta 캠페인 데이터'}
-            industries={datasetIndustries}
-            slotData={slotData}
-          />
         </div>
       </div>
 
