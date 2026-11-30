@@ -16,6 +16,11 @@ import { BOCreateScenario } from './components/budgetoptimizer/BOCreateScenario'
 import { BOResult } from './components/budgetoptimizer/BOResult'
 // WithSet (가칭) — Slot 비종속 독립 공간
 import { GroundHome, GroundChat, GroundLibrary, LibraryDetail, GroundFlowList, GroundFlowEditor, GroundArtifacts, ArtifactDetail, GroundSkills, SkillDetail, GroundTools } from './components/ground'
+
+// Ad Curator 컴포넌트
+import { ACCurationListPage } from './components/adcurator/ACCurationListPage'
+import { ACCreateCuration } from './components/adcurator/ACCreateCuration'
+import { ACCurationResultPage } from './components/adcurator/ACCurationResultPage'
 // Component Library
 import { ComponentLibrary } from './components/component-library'
 // Error Page
@@ -62,6 +67,9 @@ function App() {
         {/* 예전 이름(Ground) 주소는 새 주소로 */}
         <Route path="/ground/*" element={<LegacyGround />} />
         <Route path="/ground" element={<LegacyGround />} />
+        <Route path="/adcurator" element={<ACCurationListPage />} />
+        <Route path="/adcurator/curation/new" element={<ACCreateCuration />} />
+        <Route path="/adcurator/curation/:id/result" element={<ACCurationResultPage />} />
         <Route path="/docs" element={<Navigate to="/docs/intro" replace />} />
         <Route path="/docs/:slug" element={<DocsLayout />} />
         <Route path="/component" element={<ComponentLibrary />} />

@@ -1,7 +1,7 @@
-// ReadySet · sanity QA 실행 래퍼 (버전·환경 자동 수집 → 전수 실행 → 리포트)
+// ReadySet · smoke QA 실행 래퍼 (버전·환경 자동 수집 → 전수 실행 → 리포트)
 //
 // 사람은 이 한 줄만 실행한다:
-//   node e2e/run-sanity.mjs
+//   node e2e/run-smoke.mjs
 //
 // 흐름:
 //   1) 디버그 Chrome(CDP :9222)에 connectOverCDP로 붙어, 사용자가 로그인해 둔 기존 page를 재사용
@@ -10,11 +10,11 @@
 //        (본문에도 솔루션 버전 v*.*.*가 떠 있으므로 반드시 footer 스코프 + 'ReadySet Platform' 접두로 한정.)
 //      - 환경: page.url() 호스트로 판별. stg.readyset.adly.co.kr → stg, readyset.adly.co.kr → prd.
 //      - 읽고 바로 CDP 연결만 해제(browser.close()는 사용자 Chrome을 닫지 않음).
-//   2) 산출한 QA_VERSION/QA_TARGET을 env로 실어 전수 sanity 실행(@setup 제외, --workers=1).
+//   2) 산출한 QA_VERSION/QA_TARGET을 env로 실어 전수 smoke 실행(@setup 제외, --workers=1).
 //   3) 끝나면 같은 env로 report.mjs를 자동 호출 → run JSON에 version/target 정식 기록 + 대시보드 재생성.
 //
 // override (자동 감지 생략):
-//   node e2e/run-sanity.mjs --version v1.1.1 --target prd
+//   node e2e/run-smoke.mjs --version v1.1.1 --target prd
 //   (또는 환경변수 QA_VERSION / QA_TARGET / QA_BASE_URL 로 지정해도 동일하게 우선한다.)
 //
 // 자동 감지 실패(푸터 버전 미검출 또는 환경 미판정) 시 조용히 넘어가지 않고 명확히 에러로 종료한다
@@ -154,7 +154,7 @@ async function readFooterVersion(page) {
 }
 
 function fail(msg) {
-  console.error('\n[run-sanity] 자동 수집 실패:\n' + msg + '\n')
+  console.error('\n[run-smoke] 자동 수집 실패:\n' + msg + '\n')
   process.exit(1)
 }
 
@@ -170,9 +170,9 @@ async function main() {
     fail('버전·환경을 확정하지 못했습니다(내부 오류).')
   }
 
-  console.log(`[run-sanity] 감지: ${version} / ${target}`)
+  console.log(`[run-smoke] 감지: ${version} / ${target}`)
 
-  const feature = target === 'prd' ? 'PRD Sanity QA' : 'STG Sanity QA'
+  const feature = target === 'prd' ? 'PRD Smoke QA' : 'STG Smoke QA'
   const childEnv = {
     ...process.env,
     QA_VERSION: version,
@@ -180,8 +180,8 @@ async function main() {
     QA_FEATURE: feature,
   }
 
-  // ── 전수 sanity 실행 (@setup 제외 고정 — PRD 상용 setup 재실행 금지, --workers=1) ──
-  console.log('[run-sanity] 전수 실행: playwright test e2e/stg (@setup 제외, --workers=1)')
+  // ── 전수 smoke 실행 (@setup 제외 고정 — PRD 상용 setup 재실행 금지, --workers=1) ──
+  console.log('[run-smoke] 전수 실행: playwright test e2e/stg (@setup 제외, --workers=1)')
   const test = spawnSync(
     'npx',
     [
@@ -198,28 +198,33 @@ async function main() {
 
   // 테스트가 일부 실패해도 리포트는 생성한다(실패분을 대시보드에 기록). spawn 자체 에러만 중단.
   if (test.error) {
-    console.error('[run-sanity] playwright test 실행 오류:', test.error.message)
+    console.error('[run-smoke] playwright test 실행 오류:', test.error.message)
     process.exit(1)
   }
 
   // ── 리포트 생성 (같은 env — version/target 정식 기록 + 대시보드 재생성) ──
-  console.log('[run-sanity] 리포트 생성: node e2e/report.mjs')
+  console.log('[run-smoke] 리포트 생성: node e2e/report.mjs')
   const report = spawnSync('node', ['e2e/report.mjs'], {
     cwd: ROOT,
     env: childEnv,
-    stdio: 'inherit',
+    stdio: ['inherit', 'pipe', 'inherit'],
+    encoding: 'utf-8',
   })
+  // report.mjs stdout을 그대로 전달하면서 '이번 회차 페이지' 경로를 뽑는다.
+  if (report.stdout) process.stdout.write(report.stdout)
+  const runPage = (report.stdout || '').match(/^이번 회차 페이지: (.+)$/m)?.[1]
   if (report.error) {
-    console.error('[run-sanity] report.mjs 실행 오류:', report.error.message)
+    console.error('[run-smoke] report.mjs 실행 오류:', report.error.message)
     process.exit(1)
   }
 
-  console.log(`\n[run-sanity] 완료 — ${target.toUpperCase()} · ${version}. 대시보드: e2e/results/dashboard.html`)
+  console.log(`\n[run-smoke] 완료 — ${target.toUpperCase()} · ${version}. 회차 목록: e2e/results/dashboard.html`)
+  if (runPage) console.log(`[run-smoke] 이번 회차: ${runPage}`)
   // 테스트 종료코드를 그대로 전파(CI에서 실패 감지 가능).
   process.exit(test.status ?? 0)
 }
 
 main().catch((e) => {
-  console.error('[run-sanity] 예기치 못한 오류:', e)
+  console.error('[run-smoke] 예기치 못한 오류:', e)
   process.exit(1)
 })
