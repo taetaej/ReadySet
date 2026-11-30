@@ -9,8 +9,8 @@ import { ActionDock, type DockAction } from '../common/ActionDock'
 import type { ACCurationResult as ACCurationResultData, ACResultFilters, ACResultItem, ACResultRole } from './resultTypes'
 import { AC_PICK_MAX, AC_EMPTY_FILTERS, AC_PAGE_SIZE } from './resultTypes'
 import { sortPurposes } from './resultUtils'
-import { ACResultHeader, ACRelaxedNotice, countRelaxedItems } from './ACResultHeader'
-import { ACAppliedConditionsDialog } from './ACAppliedConditionsDialog'
+import { ACResultHeader } from './ACResultHeader'
+import { ACResultBriefing } from './ACResultBriefing'
 import { ACBudgetOptDialog, type ACBudgetOptConfirm } from './ACBudgetOptDialog'
 import { ACResultHighlights } from './ACResultHighlights'
 import { ACResultFitChart } from './ACResultFitChart'
@@ -26,7 +26,7 @@ const ROLES: ACResultRole[] = ['admin', 'marketer', 'agency', 'client']
 const SUGGESTED_QUESTIONS = [
   '매체·상품이 많이 걸러진 이유가 뭔가요?',
   'Best Fit 1위와 2위를 비교해 주세요',
-  'Best Match는 왜 이 상품인가요?'
+  '1위는 왜 이 상품인가요?'
 ]
 
 export type ACToast = { type: 'success' | 'error'; message: string }
@@ -97,11 +97,10 @@ export function ACCurationResult({ result }: ACCurationResultProps) {
   }, [picked, showToast])
 
   // ---------- 강조·팝업 ----------
+  /** Highlights 카드 hover → 차트 막대 연결 (5.3) */
+  const [linkedItemId, setLinkedItemId] = useState<string | null>(null)
   const [productDialog, setProductDialog] = useState<{ id: string; focus: 'top' | 'promotion' } | null>(null)
 
-  // ---------- 헤더 (3장) ----------
-  const [conditionsOpen, setConditionsOpen] = useState(false)
-  const relaxedCount = countRelaxedItems(result.appliedConditions)
 
   // ---------- SpinX (9장) ----------
   const [spinXOpen, setSpinXOpen] = useState(false)
@@ -164,9 +163,10 @@ export function ACCurationResult({ result }: ACCurationResultProps) {
       }
     })
   }, [navigate, curation])
-  const dockActions: DockAction[] = [
-    { id: 'budget-optimize', label: '예산 최적화하기', icon: <PieChart size={16} />, onSelect: handleGoBudgetOpt, badge: picked.length }
-  ]
+  // ActionDock `예산 최적화하기`는 Admin/Marketer만 (Agency/Client는 미노출, 1.5)
+  const dockActions: DockAction[] = canEdit
+    ? [{ id: 'budget-optimize', label: '예산 최적화하기', icon: <PieChart size={16} />, onSelect: handleGoBudgetOpt, badge: picked.length }]
+    : []
 
   const dialogItem = productDialog ? result.items.find(i => i.id === productDialog.id) : undefined
 
@@ -197,9 +197,7 @@ export function ACCurationResult({ result }: ACCurationResultProps) {
       >
         <ACResultHeader
           curation={curation}
-          conditions={result.appliedConditions}
           canEdit={canEdit}
-          onOpenConditions={() => setConditionsOpen(true)}
           showToast={showToast}
           onDuplicate={handleDuplicate}
           onLeaveToList={() => navigate('/adcurator')}
@@ -207,15 +205,16 @@ export function ACCurationResult({ result }: ACCurationResultProps) {
 
         {/* 본문 여백은 BOResult 본문과 동일 */}
         <div className="px-8 py-6 flex flex-col gap-6">
-          <ACRelaxedNotice count={relaxedCount} onOpen={() => setConditionsOpen(true)} />
+          {/* 상단 SpinX 브리핑 (3.3): 필요한 속성·어울리는 특성·평가 축 요약 */}
+          <ACResultBriefing result={result} />
 
-          {/* 상단 2분할: 좌 Curation Highlights : 우 Campaign Fit = 5 : 7
+          {/* 상단 2분할: 좌 Curation Highlights : 우 Curation Fit = 5 : 7 (레디셋 결과 화면 공통: 좌 카드 + 우 차트)
               높이 기준은 왼쪽 카드 묶음. 오른쪽은 높이 계산에서 빠지고(absolute) 그 높이 안에서 차트가 남는 높이를 다 씀 */}
-          <section className="grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-8" aria-label="결론과 근거">
-            <ACResultHighlights result={result} />
+          <section className="mt-[5px] grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-8" aria-label="관점별 추천과 근거">
+            <ACResultHighlights result={result} onHoverItem={setLinkedItemId} />
             <div className="relative min-w-0">
               <div className="absolute inset-0">
-                <ACResultFitChart result={result} onAsk={handleAskSpinX} />
+                <ACResultFitChart result={result} onAsk={handleAskSpinX} linkedId={linkedItemId} />
               </div>
             </div>
           </section>
@@ -279,13 +278,6 @@ export function ACCurationResult({ result }: ACCurationResultProps) {
         />
       )}
 
-      {conditionsOpen && (
-        <ACAppliedConditionsDialog
-          curation={curation}
-          conditions={result.appliedConditions}
-          onClose={() => setConditionsOpen(false)}
-        />
-      )}
 
       {dialogItem && productDialog && (
         <ACProductDialog

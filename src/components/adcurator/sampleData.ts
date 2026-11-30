@@ -126,19 +126,21 @@ export const AC_CREATE_SLOT = {
 }
 
 /**
- * Step 2 조건 카탈로그 (예시). 라벨 카탈로그 확정 전까지 사용하는 임시 목록. 설명 문구도 예시이며 라벨 정의와 함께 확정
+ * Step 2 조건 카탈로그. 속성 9개(세부 목적~예산)는 확정 목록·순서. 나머지 값·설명은 라벨 카탈로그 확정 전 예시
  * 순서 = 카탈로그 순서 (값 표시 순서, 후속 추천 우선순위, 요약 순서에 사용)
+ * resultOnly: 결과 화면 예시 데이터 호환용으로만 남긴 항목(생성 화면에서는 쓰지 않음)
  */
 export const AC_CONDITION_CATALOG: ACConditionDef[] = [
-  { id: 'format', label: '소재 포맷', description: '광고 소재의 형태입니다.', group: 'attribute', keys: ['영상', '동영상', '이미지', '배너', '소재'], values: ['동영상', '이미지', '캐러셀', '카탈로그', '메시지'] },
+  { id: 'objective', label: '세부 목적', description: '광고 상품이 최적화하는 세부 광고 목표입니다.', group: 'attribute', keys: ['세부 목적', '목표', '최적화'], values: ['노출', '기간 노출', '도달', '광고 상기도', '브랜드 인지도', '브랜드 고려', '동영상 조회', '동영상 조회(2초)', '동영상 조회(6초)', '동영상 조회(15초)', '동영상 조회(ThruPlay)', '클릭', '링크 클릭', '랜딩페이지 조회', '프로필 방문', '방문', '참여 세션', '인지도·트래픽', '전환', '웹 전환', '웹·앱 전환', '전환 가치', '앱 설치', '앱 내 이벤트', '리드', '통화', '메시지 대화', '채널 추가', '카탈로그 판매', '쇼핑 프로모션', '참여 유도', '게시물 참여', '페이지 좋아요', '이벤트 응답', '알림 설정', '팔로워'] },
   { id: 'buy', label: '구매 방식', description: '광고 상품을 구매하는 방식입니다.', group: 'attribute', keys: ['보장', '성과', '구매'], values: ['보장형', '성과형'] },
-  { id: 'placement', label: '매체·지면', description: '광고가 노출되는 매체와 지면입니다.', group: 'attribute', keys: ['매체', '지면', '카카오', '네이버', '유튜브', 'youtube', '인스타', 'instagram', '틱톡', 'tiktok'], values: ['YouTube', 'Instagram', 'TikTok', '카카오톡 비즈보드', '네이버 메인'] },
-  { id: 'budget', label: '예산', description: '캠페인에 집행할 광고 예산입니다.', group: 'attribute', keys: ['예산', '금액', '만원', '원'], values: [], money: true },
+  { id: 'guarantee', label: '보장 형태', description: '보장형 상품이 약속하는 노출 조건입니다.', group: 'attribute', keys: ['기간 보장', '노출 보장', '도달', '빈도'], values: ['기간 보장(CPT)', '노출 보장(CPM)', '도달·빈도 예약', '조회 보장(CPV)'] },
+  { id: 'billing', label: '과금 방식', description: '광고비가 청구되는 기준입니다.', group: 'attribute', keys: ['과금', 'cpm', 'cpc', 'cpv', 'cpa', 'cpt'], values: ['노출 과금(CPM)', '클릭 과금(CPC)', '조회 과금(CPV)', '전환 과금(CPA)', '기간 과금(CPT)', '자동 입찰'] },
+  { id: 'placement', label: '지면', description: '광고가 노출되는 매체와 지면입니다.', group: 'attribute', keys: ['매체', '지면', '카카오', '네이버', '유튜브', 'youtube', '인스타', 'instagram', '틱톡', 'tiktok'], values: ['페이스북', '인스타그램', '메신저', '오디언스 네트워크', '왓츠앱', '틱톡', '팡글', '글로벌 앱 번들', '유튜브', '유튜브 홈(마스트헤드)', '구글 디스플레이 네트워크', '구글 검색', '구글 플레이', '구글 동영상 파트너', '디스커버', '지메일', '카카오 디스플레이', '카카오톡 비즈보드', '카카오톡 비즈보드(채팅탭)', '카카오톡 채널 메시지', 'PC 카카오톡 리치팝', 'PC 카카오톡 하단', '카카오 동영상', '카카오 상품 카탈로그', '카카오 스폰서드 보드', '카카오 포커스 풀뷰', '카카오 프로필 풀뷰', '네이버 배너', '네이버 스마트채널', '네이버 피드', '네이버 패밀리 매체 배너', '네이버 패밀리 매체 스마트채널', '네이버 퍼포먼스 네트워크 배너', '네이버 퍼포먼스 네트워크 스마트채널', '네이버 커뮤니케이션', '밴드', '네이버 메인', '네이버 쇼핑', '네이버 인스트림', '네이버 웹툰', '네이버 스포츠', '네이버 e스포츠', '네이버 프로야구 생중계 중간광고', '네이버 스포츠 생중계 중간광고', '네이버 2022 카타르 월드컵', '네이버 베이징 겨울올림픽', '치지직', '치지직 인스트림', '네이버 브랜드검색', '네이버 신제품검색', '네이버 통합검색', '네이버 서치피드', '네이버 서칭뷰', '네이버 날씨검색', '네이버 통합', '네이버 지도', '네이버 스마트플레이스', '네이버 플레이스', '네이버 카페', '네이버 블로그', '네이버 메일', '네이버 뉴스', '네이버 날씨', '네이버 사전', '네이버 금융', '네이버 부동산', '네이버 자동차', '네이버 자동차 포토뷰어', '네이버 쇼핑라이브', '네이버페이', '네이버 게임', '네이버 홈피드', '네이버 숏폼', '네이버 클립', '네이버 클립 브랜드 스폰서십', '네이버TV', 'SMR', '네이버 인플루언서', '네이버 선거광고', '네이버 NPOP', '크림', '스노우', '스노우 패밀리', '디지털 옥외광고', '타겟픽', '네이버 기타'] },
+  { id: 'format', label: '소재 형식', description: '광고 소재의 형태입니다.', group: 'attribute', keys: ['영상', '동영상', '이미지', '배너', '소재'], values: ['이미지', '동영상', '캐러셀', '카탈로그', '메시지'] },
   { id: 'video', label: '영상 형식', description: '동영상 소재의 길이와 노출 방식입니다.', group: 'attribute', keys: ['영상', '범퍼', '스킵', '숏폼', '쇼츠'], values: ['범퍼(6초)', '스킵 불가', '스킵 가능', '숏폼 세로형'] },
-  { id: 'device', label: '디바이스', description: '광고가 노출되는 기기입니다.', group: 'attribute', keys: ['모바일', 'mo', 'pc', '디바이스'], values: ['모바일', 'PC'] },
-  { id: 'target', label: '타게팅 지원', description: '광고 상품이 제공하는 타게팅 방식입니다.', group: 'attribute', keys: ['타게팅', '타깃', '타겟', '관심사', '리타겟팅', '지역'], values: ['데모', '관심사', '리타겟팅', '지역'] },
-  { id: 'billing', label: '과금 방식', description: '광고비가 청구되는 기준입니다.', group: 'attribute', keys: ['과금', 'cpm', 'cpc', 'cpv', 'cpa', 'cpt'], values: ['CPM', 'CPC', 'CPV', 'CPA', 'CPT'] },
-  { id: 'guarantee', label: '보장 형태', description: '보장형 상품이 약속하는 노출 조건입니다.', group: 'attribute', keys: ['기간 보장', '노출 보장', '도달', '빈도'], values: ['기간 보장', '노출 보장', '도달·빈도 예약'] },
+  { id: 'device', label: '디바이스', description: '광고가 노출되는 기기입니다.', group: 'attribute', keys: ['모바일', 'mo', 'pc', '디바이스'], values: ['모바일', 'PC', '전체', '커넥티드 TV'] },
+  { id: 'budget', label: '예산', description: '캠페인에 집행할 광고 예산입니다.', group: 'attribute', keys: ['예산', '금액', '만원', '원'], values: [], money: true },
+  { id: 'target', label: '타게팅 지원', description: '광고 상품이 제공하는 타게팅 방식입니다.', group: 'attribute', resultOnly: true, keys: ['타게팅', '타깃', '타겟', '관심사', '리타겟팅', '지역'], values: ['데모', '관심사', '리타겟팅', '지역'] },
   { id: 'trend', label: '단가 추세', description: '최근 집행 단가의 변화 흐름입니다.', group: 'efficiency', keys: ['단가', '추세', '하락', '내려'], values: ['단가가 내려가는 곳', '단가가 안정적인 곳'] },
   { id: 'type', label: '단가·효율 유형', description: '캠페인 목적 지표로 평가한 단가·효율 특성입니다.', group: 'efficiency', keys: ['가성비', '프리미엄', '물량', '효율'], values: ['가성비 좋은 곳', '프리미엄 매체', '물량 확보가 쉬운 곳'] },
   { id: 'exp', label: '집행 경험', description: '같은 업종에서 집행한 이력이 많은지 여부입니다.', group: 'efficiency', keys: ['경험', '집행'], values: ['집행 경험이 많은 곳'] },
@@ -147,10 +149,10 @@ export const AC_CONDITION_CATALOG: ACConditionDef[] = [
 ]
 
 /**
- * 생성 화면에서 상세 선별 기준 표·기준 추가에 쓰는 속성 (정의서 4.0).
+ * 생성 화면에서 속성 표·속성 선택 다이얼로그에 쓰는 속성 (정의서 4.0).
  * efficiency 항목은 결과 화면 호환용으로 카탈로그에 남기고, 생성 화면에서는 특성(AC_TRAIT_CATALOG)으로 다룬다.
  */
-export const AC_ATTRIBUTE_CATALOG: ACConditionDef[] = AC_CONDITION_CATALOG.filter(c => c.group === 'attribute')
+export const AC_ATTRIBUTE_CATALOG: ACConditionDef[] = AC_CONDITION_CATALOG.filter(c => c.group === 'attribute' && !c.resultOnly)
 
 /**
  * Step 2 특성 카탈로그 (예시, 데이터팀 확정 필요). 캠페인 설명에서만 파싱하고 읽기 전용으로 표시 (정의서 4.4)

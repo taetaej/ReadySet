@@ -1,22 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Share2, Link2, FileSpreadsheet, Info, MoreVertical, Copy, ArrowRightLeft, Trash2, SearchCheck } from 'lucide-react'
+import { Share2, Link2, FileSpreadsheet, Info, MoreVertical, Copy, ArrowRightLeft, Trash2 } from 'lucide-react'
 import { maskEmail } from '../../utils/maskEmail'
-import { AC_CONDITION_CATALOG, AC_MOVE_TARGET_SLOTS } from './sampleData'
-import { PURPOSE_LABELS, type ACConditionGroup, type ACCuration } from './types'
-import type { ACAppliedCondition } from './resultTypes'
+import { AC_MOVE_TARGET_SLOTS } from './sampleData'
+import { PURPOSE_LABELS, type ACCuration } from './types'
 import { sortPurposes } from './resultUtils'
 import type { ACToast } from './ACCurationResult'
-
-/** 그룹(속성/특성)별 항목 수: 같은 항목의 포함·제외는 1개, 완화로 제외된 항목 포함 */
-export function countConditionItems(conditions: ACAppliedCondition[], group: ACConditionGroup): number {
-  const groupOf = (id: string) => AC_CONDITION_CATALOG.find(d => d.id === id)?.group
-  return new Set(conditions.filter(c => groupOf(c.conditionId) === group).map(c => c.conditionId)).size
-}
-
-/** 완화로 제외된 항목 수 */
-export function countRelaxedItems(conditions: ACAppliedCondition[]): number {
-  return new Set(conditions.filter(c => c.relaxed).map(c => c.conditionId)).size
-}
 
 /** 업종 표기: 브랜드 선택 `{브랜드} / {업종}`, 직접 선택 `{업종}` */
 export function industryText(c: ACCuration): string {
@@ -42,9 +30,7 @@ function useOutsideClose(open: boolean, close: () => void) {
 
 interface ACResultHeaderProps {
   curation: ACCuration
-  conditions: ACAppliedCondition[]
   canEdit: boolean
-  onOpenConditions: () => void
   showToast: (t: ACToast) => void
   /** 복제: 생성 화면으로 프리필과 함께 이동 (이탈 확인을 거침) */
   onDuplicate: (prefill: Record<string, unknown>) => void
@@ -53,7 +39,7 @@ interface ACResultHeaderProps {
 }
 
 /** 결과 헤더 (화면정의서 3장): 큐레이션명 / 메타 요약 / 구분선 / Share·Info·More */
-export function ACResultHeader({ curation, conditions, canEdit, onOpenConditions, showToast, onDuplicate, onLeaveToList }: ACResultHeaderProps) {
+export function ACResultHeader({ curation, canEdit, showToast, onDuplicate, onLeaveToList }: ACResultHeaderProps) {
   const [exportOpen, setExportOpen] = useState(false)
   const [infoOpen, setInfoOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -66,8 +52,6 @@ export function ACResultHeader({ curation, conditions, canEdit, onOpenConditions
   const exportRef = useOutsideClose(exportOpen, () => setExportOpen(false))
   const menuRef = useOutsideClose(menuOpen, () => setMenuOpen(false))
 
-  const attributeCount = countConditionItems(conditions, 'attribute')
-  const traitCount = countConditionItems(conditions, 'efficiency')
 
   const handleCopyLink = () => {
     setExportOpen(false)
@@ -141,7 +125,7 @@ export function ACResultHeader({ curation, conditions, canEdit, onOpenConditions
           </div>
 
           {/* 중앙: 메타 요약 (BudgetOpt 2.0 결과 헤더와 같은 형식: 라벨 medium + 값, `•` 구분)
-              업종 → 기간 → 목적 → 속성 조건(돋보기 → 모달) → 특성 조건(있을 때만) */}
+              업종 → 기간 → 목적 */}
           <div className="text-muted-foreground flex items-center gap-4 text-[12px] font-[Paperlogy,sans-serif] flex-shrink-0">
             <div className="flex items-center gap-1">
               <span className="font-medium">{industryLabel(curation)}</span>
@@ -157,32 +141,6 @@ export function ACResultHeader({ curation, conditions, canEdit, onOpenConditions
               <span className="font-medium">목적</span>
               <span>{sortPurposes(curation.purposes).map(p => PURPOSE_LABELS[p]).join(' / ')}</span>
             </div>
-            {attributeCount > 0 && (
-              <>
-                <span>•</span>
-                <div className="flex items-center gap-1">
-                  <span className="font-medium">속성 조건</span>
-                  <span>{attributeCount}개</span>
-                  <button
-                    type="button"
-                    onClick={onOpenConditions}
-                    aria-label="속성 조건 보기"
-                    className="inline-flex p-0 bg-transparent border-none cursor-pointer text-inherit hover:text-[hsl(var(--foreground))]"
-                  >
-                    <SearchCheck size={14} />
-                  </button>
-                </div>
-              </>
-            )}
-            {traitCount > 0 && (
-              <>
-                <span>•</span>
-                <div className="flex items-center gap-1">
-                  <span className="font-medium">특성 조건</span>
-                  <span>{traitCount}개</span>
-                </div>
-              </>
-            )}
           </div>
 
           <div className="w-px h-6 bg-[hsl(var(--border))] mx-2 flex-shrink-0" />
@@ -194,16 +152,13 @@ export function ACResultHeader({ curation, conditions, canEdit, onOpenConditions
                 <Share2 size={16} />
               </button>
               {exportOpen && (
-                <div className="absolute top-full right-0 mt-2 w-[200px] bg-[hsl(var(--popover))] border border-[hsl(var(--border))] rounded-lg shadow-[0_10px_15px_-3px_rgb(0_0_0_/_0.1)] z-[1000] overflow-hidden">
-                  {[
-                    { icon: <Link2 size={16} />, label: 'Copy Link', onClick: handleCopyLink },
-                    { icon: <FileSpreadsheet size={16} />, label: 'Export to Excel', onClick: handleExportExcel }
-                  ].map(item => (
-                    <button key={item.label} type="button" onClick={item.onClick}
-                      className="w-full px-4 py-3 border-none bg-transparent hover:bg-[hsl(var(--muted))] text-left cursor-pointer text-[13px] flex items-center gap-[10px] text-[hsl(var(--popover-foreground))]">
-                      {item.icon}<span>{item.label}</span>
-                    </button>
-                  ))}
+                <div className="dropdown absolute top-full right-0 mt-1 w-[200px] z-[1000]">
+                  <button type="button" onClick={handleCopyLink} className="dropdown-item gap-[10px]">
+                    <Link2 size={16} /> Copy Link
+                  </button>
+                  <button type="button" onClick={handleExportExcel} className="dropdown-item gap-[10px]">
+                    <FileSpreadsheet size={16} /> Export to Excel
+                  </button>
                 </div>
               )}
             </div>
@@ -219,7 +174,7 @@ export function ACResultHeader({ curation, conditions, canEdit, onOpenConditions
                 <Info size={16} />
               </button>
               {infoOpen && (
-                <div className="absolute top-full right-0 mt-2 w-[280px] bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-lg p-3 shadow-[0_10px_15px_-3px_rgb(0_0_0_/_0.1)] z-[1000] font-[Paperlogy,sans-serif]">
+                <div className="absolute top-full right-0 mt-2 w-[280px] bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-lg p-3 shadow-lg z-[1000] font-[Paperlogy,sans-serif]">
                   <div className="mb-3">
                     <div className="text-muted-foreground text-[11px] mb-1">Curation ID</div>
                     <div className="text-[13px] font-medium">#{curation.id}</div>
@@ -333,20 +288,5 @@ export function ACResultHeader({ curation, conditions, canEdit, onOpenConditions
         </div>
       )}
     </>
-  )
-}
-
-/** 조건 완화 안내 줄 (3.3): 완화가 있을 때만 헤더 아래 본문 최상단 */
-export function ACRelaxedNotice({ count, onOpen }: { count: number; onOpen: () => void }) {
-  if (count <= 0) return null
-  return (
-    <div className="flex items-center gap-2 text-[12.5px] text-[hsl(var(--muted-foreground))]">
-      <Info size={14} className="flex-shrink-0" />
-      {/* 속성 조건 모달의 완화 알림과 같은 말로 맞춤 */}
-      <span>모든 조건을 충족하는 매체·상품이 없어 조건 {count}개를 제외하고 선별했습니다.</span>
-      <button type="button" onClick={onOpen} className="p-0 bg-transparent border-none cursor-pointer text-[hsl(var(--foreground))] underline underline-offset-2 text-[12.5px]">
-        제외한 조건 보기
-      </button>
-    </div>
   )
 }

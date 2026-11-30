@@ -13,18 +13,19 @@ const groupLabels = (formData: ACCreateFormData, group: ACConditionGroup): strin
 
 /**
  * 개수 + 항목 칩 (BudgetOpt 2.0 요약의 선택 상품 칩과 같은 형식). 10개 넘으면 "외 N개"
- * 0개이면 개수 자리에 '—'. showChips=false이면 개수만 표시(특성 기준)
+ * 0개이면 개수 자리에 '—'
  */
 interface GroupSummaryProps {
   label: string
   items: string[]
-  showChips?: boolean
+  /** 개수 뒤에 붙는 상태 (예: '반영') */
+  suffix?: string
 }
 
-const GroupSummary = ({ label, items, showChips = true }: GroupSummaryProps) => (
+const GroupSummary = ({ label, items, suffix }: GroupSummaryProps) => (
   <div>
-    <Row label={label} value={items.length ? `${items.length}개` : ''} />
-    {showChips && items.length > 0 && (
+    <Row label={label} value={items.length ? `${items.length}개${suffix ? ` · ${suffix}` : ''}` : ''} />
+    {items.length > 0 && (
       <div className="mt-2 p-2 bg-[hsl(var(--muted)/0.3)] rounded-md flex flex-wrap gap-[3px]">
         {items.slice(0, SUMMARY_MAX_ITEMS).map(item => (
           <span key={item} className="text-[10px] py-0.5 px-1.5 rounded bg-[hsl(var(--muted))] text-[hsl(var(--foreground))] font-medium whitespace-nowrap">{item}</span>
@@ -102,8 +103,13 @@ export function ACConfigSummary({ formData, currentStep }: ACConfigSummaryProps)
         <div>
           <SectionTitle active={currentStep >= 2}>Step 2 · Detailed Settings</SectionTitle>
           <div className="flex flex-col gap-2.5">
-            <GroupSummary label="속성 기준" items={groupLabels(formData, 'attribute')} />
-            <GroupSummary label="특성 기준" items={formData.traits.map(id => TRAIT_LABEL_BY_ID[id]).filter(Boolean)} showChips={false} />
+            {/* Step 2 화면 순서와 같게 특성 → 속성. 특성은 개수 + 반영 여부만 */}
+            <GroupSummary
+              label="어울리는 특성"
+              items={formData.traits.map(id => TRAIT_LABEL_BY_ID[id]).filter(Boolean)}
+              suffix={formData.traitsApplied ? '반영' : '반영 안 함'}
+            />
+            <GroupSummary label="꼭 필요한 속성" items={groupLabels(formData, 'attribute')} />
           </div>
         </div>
 

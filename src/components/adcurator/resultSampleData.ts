@@ -5,9 +5,10 @@
 import { boMediaData } from '../budgetoptimizer/constants'
 import { sampleACCurations } from './sampleData'
 import type { ACCuration, ACPurpose } from './types'
+import { classifyFit, selectAltCards, type ACFitProfile } from './resultUtils'
 import type {
-  ACAltCard,
   ACAppliedCondition,
+  ACAppliedTrait,
   ACAttributeKey,
   ACCurationResult,
   ACEvalAxis,
@@ -79,85 +80,89 @@ const PRODUCTS: ProductSeed[] = [
 // ---------- 상품 팝업 설명 (PRODUCTS와 같은 순서, 매체·지면 포함 한 문장 50자 내외) ----------
 
 const DETAILS: string[] = [
-  '카카오톡 채팅 목록 맨 위에 배너를 띄워 채널 친구 추가 같은 전환을 이끄는 광고입니다.',
-  '네이버 첫 화면(메인) 지면에 이미지로 노출되고, 클릭한 만큼 비용을 내는 광고입니다.',
-  'YouTube 영상 시청 중 나오며 건너뛸 수 없어 메시지를 끝까지 전하는 영상 광고입니다.',
-  '페이스북 피드에 노출되어 광고를 누른 사람을 랜딩 페이지로 데려오는 광고입니다.',
-  '틱톡 추천 피드 사이에 세로형 영상으로 노출되어 웹사이트 전환을 이끄는 광고입니다.',
-  'Google 검색·YouTube·디스플레이 지면에 한 번에 노출되며 전환을 자동으로 최적화합니다.',
-  '네이버 쇼핑 검색 결과에 상품이 노출되어 구매 직전 고객에게 닿는 광고입니다.',
-  '카카오톡·다음 등 카카오 서비스 곳곳에 배너로 노출되어 전환을 이끄는 광고입니다.',
-  '인스타그램 피드와 스토리에 상품을 보여 주고 구매 금액이 커지도록 최적화합니다.',
-  'YouTube 홈·Shorts와 Discover 피드에 영상으로 노출되어 전환을 이끄는 광고입니다.',
-  '네이버 모바일 앱 메인 상단에 영상이 펼쳐지며 노출되는 기간·노출 보장형 광고입니다.',
-  '틱톡과 제휴 앱(팽글) 지면에 상품 카탈로그를 자동으로 보여 주는 광고입니다.',
-  '카카오 서비스 지면에 등록한 상품 카탈로그를 자동으로 보여 주는 쇼핑 광고입니다.',
-  '페이스북·인스타그램 피드에 노출되어 링크 클릭을 많이 모으도록 최적화하는 광고입니다.',
-  'Google 제휴 사이트·앱 배너 지면에 소재가 자동으로 맞춰 노출되는 디스플레이 광고입니다.',
-  '네이버 첫 화면(메인)에 상품 카탈로그를 보여 주고 클릭한 만큼 비용을 내는 광고입니다.',
-  '여러 제휴 모바일 앱 지면에서 동영상으로 노출되어 연령·지역으로 타겟을 골라 닿는 광고입니다.',
-  '방송사 클립 영상 앞에 시청 콘텐츠를 기준으로 골라 노출되는 동영상 광고입니다.',
-  'YouTube 영상 시작 전에 나오는 건너뛸 수 없는 6초 길이의 짧은 영상 광고입니다.',
-  '네이버 모바일에서 브랜드명을 검색하면 결과 맨 위에 노출되는 검색 광고입니다.',
-  '카카오톡·다음 등 카카오 서비스 지면에 영상으로 노출되고 조회한 만큼 비용을 냅니다.',
-  '페이스북·인스타그램 릴스와 피드에 영상으로 노출되어 끝까지 보도록 최적화합니다.',
-  '틱톡 피드 영상에서 바로 랜딩 페이지로 이어져 방문을 모으는 광고입니다.',
-  '카카오톡 채팅탭 상단에 정해진 기간 동안 노출을 보장받는 배너 광고입니다.',
-  '네이버 밴드 피드 사이에 배너로 노출되고 클릭한 만큼 비용을 내는 광고입니다.',
-  '네이버 패밀리 매체 상단 띠배너 지면에 노출되어 웹사이트 전환을 이끄는 광고입니다.',
-  'Google 제휴 사이트·앱의 이미지 배너 지면에 노출되고 노출 수만큼 비용을 냅니다.',
-  'YouTube 홈 화면 맨 위에 하루 동안 크게 노출되는 대형 영상 광고입니다.',
-  '인스타그램 피드에 미리 예약한 노출량만큼 확실하게 노출되는 예약형 광고입니다.',
-  '페이스북 피드에 노출되어 좋아요·댓글 같은 게시물 반응을 모으는 광고입니다.',
-  '틱톡 피드에 이미지 여러 장을 넘겨 보는 캐러셀 형태로 노출되는 도달형 광고입니다.',
-  '틱톡 피드에 영상으로 노출되어 계정 팔로워를 늘리도록 최적화하는 광고입니다.',
-  '카카오톡·다음 서비스 상단 포커스 보드 지면에 기간 동안 노출되는 광고입니다.',
-  '카카오톡 친구 프로필을 열면 전면으로 노출되는 기간 보장형 브랜딩 광고입니다.',
-  '네이버 PC 메인 화면 타임보드 지면에 정해진 시간대 동안 노출되는 배너 광고입니다.',
-  '네이버 웹툰 화면 하단 빅배너 지면에 이미지로 노출되어 웹툰 독자에게 닿는 광고입니다.',
-  '방송사 클립 영상 앞에 무작위로 노출되고 노출 수만큼 비용을 내는 영상 광고입니다.',
-  '방송 실시간 시청 화면에서 영상으로 노출되어 생방송 시청자에게 닿는 동영상 광고입니다.',
-  '제휴 모바일 앱을 실행하는 순간 화면 전체에 노출되어 첫인상을 남기는 스플래시 광고입니다.',
-  '제휴 모바일 앱 화면 하단 띠배너 지면에 노출되어 연령·지역으로 타겟을 고르는 광고입니다.',
-  'Google 검색·Play 스토어·YouTube에 노출되어 앱 설치를 이끄는 광고입니다.',
-  '인스타그램 피드에 노출되어 앱 설치 수를 늘리도록 최적화하는 광고입니다.',
-  '네이버 피드 영역에 노출되어 참여·반응을 모으고 클릭한 만큼 비용을 냅니다.',
-  'YouTube 영상에 건너뛸 수 있는 영상으로 노출되어 많은 사람에게 닿는 도달형 광고입니다.',
-  '틱톡 피드에 영상으로 노출되어 6초 이상 시청을 늘리도록 최적화하는 광고입니다.',
-  '스노우 앱을 실행하는 순간 전면에 이미지로 노출되는 스플래시 광고입니다.',
-  '카카오톡·다음 등 카카오 서비스 전반에 배너로 노출되어 방문을 늘리는 광고입니다.',
-  '페이스북 피드에 노출되어 하루에 닿는 사람 수를 최대로 늘리는 도달형 광고입니다.',
-  '네이버 피드 영역에 영상으로 노출되고 조회한 만큼 비용을 내는 동영상 광고입니다.',
-  'YouTube 검색 결과와 관련 영상 목록에 노출되어 영상 조회를 이끄는 광고입니다.',
+  '카카오톡 채팅 목록 맨 위에 배너를 띄워 채널 친구 추가 같은 전환을 이끄는 광고 상품입니다.',
+  '네이버 앱 첫 화면에 이미지로 노출되어 웹사이트 방문과 구매 같은 전환을 이끄는 광고 상품입니다.',
+  '유튜브 영상을 보는 중에 건너뛸 수 없게 나와 메시지를 끝까지 전하는 광고 상품입니다.',
+  '페이스북 피드에 노출되어 광고를 누른 사람을 브랜드 페이지로 데려오는 광고 상품입니다.',
+  '틱톡 추천 피드 사이에 세로 영상으로 나와 웹사이트에서의 구매를 이끄는 광고 상품입니다.',
+  '구글 검색과 유튜브, 제휴 사이트에 한 번에 노출되어 구매 같은 전환을 이끄는 광고 상품입니다.',
+  '네이버 쇼핑 검색 결과에 상품이 노출되어 구매 직전의 고객에게 닿는 광고 상품입니다.',
+  '카카오톡과 다음 등 카카오 서비스 곳곳에 배너로 노출되어 전환을 이끄는 광고 상품입니다.',
+  '인스타그램 피드와 스토리에 상품을 보여 주어 구매 금액이 커지도록 이끄는 광고 상품입니다.',
+  '유튜브 홈과 쇼츠, 디스커버 피드에 영상으로 노출되어 전환을 이끄는 광고 상품입니다.',
+  '네이버 앱 첫 화면 위쪽에 영상이 펼쳐지며 정해진 만큼 노출이 보장되는 광고 상품입니다.',
+  '틱톡과 제휴 앱 화면에 등록한 상품들을 자동으로 보여 주어 구매를 이끄는 광고 상품입니다.',
+  '카카오 서비스 화면에 등록한 상품들을 자동으로 보여 주어 쇼핑 구매를 이끄는 광고 상품입니다.',
+  '페이스북과 인스타그램 피드에 노출되어 링크를 누르는 사람을 많이 모으는 광고 상품입니다.',
+  '구글 제휴 사이트와 앱의 배너 자리에 소재가 자동으로 맞춰 노출되는 광고 상품입니다.',
+  '네이버 앱 첫 화면에 등록한 상품들을 보여 주어 쇼핑몰 방문과 구매를 이끄는 광고 상품입니다.',
+  '여러 제휴 모바일 앱 화면에 영상으로 노출되어 앱 이용자에게 브랜드를 알리는 광고 상품입니다.',
+  '방송사 클립 영상 앞에 시청 중인 콘텐츠에 맞춰 영상으로 노출되는 광고 상품입니다.',
+  '유튜브 영상 시작 전에 건너뛸 수 없는 아주 짧은 영상으로 브랜드를 각인하는 광고 상품입니다.',
+  '네이버 모바일에서 브랜드명을 검색하면 결과 맨 위에 크게 노출되는 광고 상품입니다.',
+  '카카오톡과 다음 등 카카오 서비스 화면에 영상으로 노출되어 영상 시청을 이끄는 광고 상품입니다.',
+  '페이스북과 인스타그램의 릴스와 피드에 영상으로 나와 끝까지 보도록 이끄는 광고 상품입니다.',
+  '틱톡 피드의 영상에서 바로 브랜드 페이지로 이어져 방문을 모으는 광고 상품입니다.',
+  '카카오톡 채팅탭 맨 위에 정해진 기간 동안 배너가 빠짐없이 노출되는 광고 상품입니다.',
+  '네이버 밴드 피드 사이에 배너로 노출되어 브랜드 인지와 방문을 함께 이끄는 광고 상품입니다.',
+  '네이버 패밀리 서비스 상단 배너 자리에 노출되어 웹사이트에서의 구매를 이끄는 광고 상품입니다.',
+  '구글 제휴 사이트와 앱의 배너 자리에 이미지로 노출되어 브랜드를 넓게 알리는 광고 상품입니다.',
+  '유튜브 홈 화면 맨 위에 하루 동안 크게 노출되어 짧은 기간에 넓게 알리는 광고 상품입니다.',
+  '인스타그램 피드에 미리 예약한 만큼 빠짐없이 노출되어 브랜드를 알리는 광고 상품입니다.',
+  '페이스북 피드에 노출되어 좋아요와 댓글 같은 게시물 반응을 모으는 광고 상품입니다.',
+  '틱톡 피드에 여러 장의 이미지를 넘겨 보는 형태로 노출되어 많은 사람에게 닿는 광고 상품입니다.',
+  '틱톡 피드에 영상으로 노출되어 브랜드 계정의 팔로워를 늘리도록 이끄는 광고 상품입니다.',
+  '카카오톡과 다음 서비스 위쪽 큰 보드 자리에 정해진 기간 동안 노출되는 광고 상품입니다.',
+  '카카오톡에서 친구 프로필을 열면 화면 전체에 노출되어 브랜드를 각인하는 광고 상품입니다.',
+  '네이버 PC 첫 화면의 큰 배너 자리에 정해진 시간대 동안 노출되는 광고 상품입니다.',
+  '네이버 웹툰 화면 아래쪽 큰 배너 자리에 이미지로 노출되어 웹툰 독자에게 닿는 광고 상품입니다.',
+  '방송사 클립 영상 앞에 영상으로 노출되어 다양한 시청자에게 폭넓게 닿는 광고 상품입니다.',
+  '방송을 실시간으로 보는 화면에 영상으로 노출되어 생방송 시청자에게 닿는 광고 상품입니다.',
+  '제휴 모바일 앱을 여는 순간 화면 전체에 노출되어 강한 첫인상을 남기는 광고 상품입니다.',
+  '제휴 모바일 앱 화면 아래쪽 띠배너 자리에 노출되어 앱 이용자에게 꾸준히 닿는 광고 상품입니다.',
+  '구글 검색과 플레이 스토어, 유튜브에 노출되어 앱 설치를 이끄는 광고 상품입니다.',
+  '인스타그램 피드에 노출되어 광고를 본 사람이 앱을 설치하도록 이끄는 광고 상품입니다.',
+  '네이버 피드 사이에 노출되어 이벤트 참여와 반응을 모으도록 이끄는 광고 상품입니다.',
+  '유튜브 영상에 건너뛸 수 있는 영상으로 나와 많은 사람에게 넓게 닿는 광고 상품입니다.',
+  '틱톡 피드에 영상으로 노출되어 영상을 일정 시간 이상 보도록 이끄는 광고 상품입니다.',
+  '스노우 앱을 여는 순간 화면 전체에 이미지로 노출되어 첫인상을 남기는 광고 상품입니다.',
+  '카카오톡과 다음 등 카카오 서비스 전반에 배너로 노출되어 방문을 늘리는 광고 상품입니다.',
+  '페이스북 피드에 노출되어 하루 동안 닿는 사람 수를 최대한 늘리도록 이끄는 광고 상품입니다.',
+  '네이버 피드 사이에 영상으로 노출되어 브랜드 영상의 시청을 이끄는 광고 상품입니다.',
+  '유튜브 검색 결과와 관련 영상 목록에 노출되어 영상 시청을 이끄는 광고 상품입니다.'
 ]
 
 // ---------- Best Fit 결론 구절·근거 (placeholder: {업종} {목적} {시기}) ----------
 
+/**
+ * Best Fit 선별 이유 (화면정의서 6.3.2): ① 이 캠페인에 찰떡인 이유(캠페인 입력 ↔ 상품 성질) → ② 적합도를 끌어올린 평가 축 + 근거 라벨.
+ * 100~120자, 해요체. 그룹·순위 표현 없음. headline은 데이터 호환용(화면 미사용)
+ */
 const BEST_TEXTS: [headline: string, reason: string][] = [
-  ['{업종} 캠페인에서 가장 꾸준히 선택됐어요', '{목적} 효율도 상위권이라 믿고 먼저 담기 좋아요. 카카오톡을 여는 순간 채팅 목록 맨 위에 보이는 자리라 {시기} 신제품 런칭처럼 짧은 기간에 빠르게 알릴 때 잘 맞아요. 카카오톡 채널로 바로 이어져 관심 고객을 모으기도 쉬워요.'],
-  ['네이버 메인 지면에 넓게 닿아요', '{업종} 업종에서도 많이 쓰여 운영이 안정적이에요. 네이버 메인을 여는 사람에게 넓게 노출되고, 성과형이라 클릭한 만큼만 비용을 내요. {목적} 목적 캠페인에서 예산을 나눠 쓰며 비용을 관리하기 좋아요.'],
-  ['{업종} 업종에서 많이 쓰인 영상 상품이에요', '건너뛸 수 없는 영상이라 런칭 메시지를 끝까지 전할 수 있어요. 시청자 관심사로 타겟을 좁혀 원하는 사람에게 보여 주기 좋고, 이미 만든 영상 소재를 그대로 쓸 수 있어 {시기} 런칭 준비 부담도 적어요.'],
-  ['이번 캠페인에 넓게 닿는 상품이에요', '{업종} 업종에서도 자주 쓰인 상품이에요. 페이스북 피드에서 광고를 누르면 랜딩 페이지로 바로 연결돼 {시기} 신제품 소개를 자세히 보여 주기 좋아요. 페이지를 실제로 본 사람 기준으로 노출이 최적화돼요.'],
-  ['숏폼 영상으로 젊은 층에 빠르게 닿아요', '최근 {업종} 업종에서 쓰임이 빠르게 늘고 있어요. 추천 피드 사이에 세로형 영상으로 노출돼 젊은 층의 눈에 자연스럽게 들어가요. 영상 하나로 관심부터 {목적}까지 이어지는 흐름을 만들기 좋아요.'],
-  ['여러 지면을 한 번에 묶어 운영해요', '검색·YouTube·디스플레이를 한 캠페인으로 함께 운영해요. {목적} 성과가 나는 지면에 예산이 자동으로 몰려 따로 나눠 관리할 필요가 적어요. {업종} 업종에서도 운영 사례가 충분해 처음 써도 안정적이에요.'],
-  ['구매를 앞둔 사람에게 바로 닿아요', '네이버 쇼핑에서 상품을 찾는 순간 검색 결과에 노출돼 {목적}으로 이어지기 쉬워요. 이미 살 마음이 있는 사람에게 닿는 자리라 효율이 좋은 편이에요. {시기} 시즌 프로모션과 함께 쓰면 더 잘 맞아요.'],
-  ['카카오 지면 전반에 고르게 닿아요', '카카오 서비스 전반의 지면에 고르게 노출돼요. 관심사와 행동으로 타겟을 세밀하게 나눌 수 있고, 픽셀로 성과를 추적해 비슷한 사람에게 다시 닿아요. 비즈보드와 함께 담으면 {업종} 고객에게 반복해서 닿기 좋아요.'],
-  ['인스타그램 쇼핑 흐름에 잘 맞아요', '인스타그램 피드와 스토리에서 상품을 보고 바로 구매로 넘어갈 수 있어요. 전환값이 큰 고객을 우선해 노출하므로 객단가를 함께 챙기기 좋아요. {업종} 업종의 {목적} 캠페인에서 꾸준히 쓰인 상품이에요.'],
-  ['피드 영상으로 관심층을 넓혀 줘요', 'YouTube와 Discover 피드에서 영상을 보여 줘 {업종} 관심층을 넓히기 좋아요. 피드를 둘러보는 사람에게 자연스럽게 노출돼 거부감이 적어요. 이미 만든 영상 소재를 그대로 쓸 수 있어 준비도 빨라요.'],
-  ['모바일 메인에서 존재감을 키워 줘요', '네이버 앱을 여는 순간 메인 상단에서 확장형 영상이 보여요. 하루에 가장 많은 사람이 지나가는 자리라 {시기} 런칭 첫 주에 신제품을 크게 알리기 좋아요. 보장형이라 노출 계획을 미리 세울 수 있어요.'],
-  ['상품 카탈로그를 그대로 보여 줘요', '등록한 상품 정보로 소재가 자동으로 만들어져 준비가 빨라요. 틱톡과 팽글 지면에 상품을 함께 보여 줘 닿는 범위도 넓어요. {목적} 목적 캠페인에서 효율이 좋은 편이라 상품 수가 많은 브랜드에 잘 맞아요.'],
-  ['카카오 지면에서 상품을 바로 보여 줘요', '카탈로그 상품을 카카오 서비스 곳곳에 노출해요. 상품을 본 적 있는 사람에게 다시 보여 줘 구매를 망설이는 고객을 붙잡기 좋아요. {업종} 업종의 {목적} 캠페인에서 자주 쓰여 운영 사례도 충분해요.'],
-  ['피드에서 랜딩 클릭을 모으기 좋아요', '페이스북과 인스타그램 피드에 함께 노출돼 닿는 범위가 넓어요. 링크를 누를 가능성이 높은 사람에게 우선 노출돼 {시기} 프로모션 페이지로 방문을 모으기 좋아요. 소재 하나로 두 매체를 함께 운영할 수 있어요.'],
-  ['배너로 넓은 지면에 꾸준히 닿아요', '수많은 제휴 사이트와 앱에 배너가 노출돼 넓은 지면에 꾸준히 닿아요. 이미지와 문구만 넣으면 지면에 맞게 자동으로 조합돼요. {목적} 성과를 기준으로 최적화되어 운영 부담이 적은 편이에요.'],
-  ['네이버 메인에서 상품을 바로 보여 줘요', '카탈로그 상품이 네이버 메인에 노출돼 관심이 바로 {목적}으로 이어지기 좋아요. 사용자 관심사에 맞는 상품이 골라져 보여서 클릭 효율도 좋은 편이에요. {업종} 업종에서도 쓰임이 늘고 있어요.'],
-  ['제휴 앱 사용자에게 영상으로 닿아요', '여러 제휴 앱에서 영상을 보여 줘 기존 대형 매체에서 만나기 어려운 사람에게 닿아요. 주요 매체와 겹치지 않는 도달을 더해 주므로 {시기} 런칭 알림에 보조 매체로 함께 쓰기 좋아요.'],
-  ['방송 클립 시청자를 골라 닿을 수 있어요', '방송 클립 영상 앞에 노출돼요. 보는 콘텐츠를 기준으로 타겟을 골라 {업종}에 관심 있는 시청자에게 영상을 보여 줄 수 있어요. 방송 콘텐츠와 함께 노출되는 만큼 브랜드 신뢰감을 쌓기에도 좋아요.'],
-  ['6초 영상으로 짧고 강하게 기억돼요', '건너뛸 수 없는 6초 영상이라 짧지만 끝까지 보여요. {시기} 런칭 메시지를 여러 번 반복해 남기기 좋고, 긴 영상 광고와 함께 쓰면 기억에 남는 효과가 커져요. 노출 수 기준으로 비용을 내요.'],
-  ['브랜드를 찾는 사람에게 정확히 닿아요', '브랜드명을 검색하면 결과 맨 위에 노출돼요. 이미 브랜드를 알고 찾아온 사람을 정확히 맞이하는 자리예요. {시기} 런칭 이후 늘어나는 검색을 놓치지 않게 해 주고, 기간 단위로 구매해 비용을 예측하기 쉬워요.'],
-  ['카카오 지면에서 영상 조회를 모아요', '카카오 서비스 곳곳에서 영상을 보여 주고 조회한 만큼만 비용을 내요. 끝까지 보지 않으면 비용이 나가지 않아 예산 낭비가 적어요. {업종} 업종의 영상 소재를 넓은 사람에게 보여 주기 좋아요.'],
-  ['릴스 영상으로 시청 완료를 늘려 줘요', '페이스북과 인스타그램 릴스에 노출되고, 끝까지 본 사람 기준으로 노출이 최적화돼요. {업종} 업종의 짧은 세로형 영상 소재와 잘 맞아 {시기} 런칭 메시지를 온전히 전하기 좋아요. 시청 완료가 많을수록 효율이 올라가요.'],
-  ['틱톡 영상에서 랜딩 방문을 모아요', '피드 영상을 본 사람이 바로 랜딩 페이지로 넘어가요. 영상으로 관심을 끈 뒤 페이지에서 자세한 정보를 보여 주는 흐름이라 {시기} 신제품 페이지로 방문을 모으기 좋아요. 젊은 층 비중이 높은 매체예요.'],
-  ['카카오톡 채팅탭 상단을 기간으로 잡아요', '정해진 기간 동안 채팅탭 상단 노출을 보장받아요. {시기} 런칭 기간에 노출 공백 없이 알리기 좋고, 카카오톡을 쓰는 거의 모든 사람에게 닿을 수 있어요. 기간 단위 구매라 비용을 미리 확정할 수 있어요.']
+  ['{업종} 캠페인에서 가장 꾸준히 선택됐어요', '{시기} 짧은 런칭에 맞는 즉시 노출형 상품이에요. 카카오톡 채팅 목록 맨 위에 바로 보여요. {목적} 효율 평가가 높고, 효율 등급이 높으면서 단가가 하락 추세예요. 같은 예산으로 성과를 더 모아요.'],
+  ['네이버 메인 지면에 넓게 닿아요', '{목적} 목적의 {업종} 캠페인에 맞게 넓게 닿는 상품이에요. 네이버 앱 첫 화면이라 하루에도 여러 번 보여요. 업종 적합 평가가 높고, 같은 업종 집행 경험이 많아요. 운영이 안정적이에요.'],
+  ['{업종} 업종에서 많이 쓰인 영상 상품이에요', '{시기} 런칭 메시지를 끝까지 전하기 좋은 영상 상품이에요. 건너뛸 수 없게 나와요. 도달 규모 평가가 높고, 규모 등급이 대형인 일상 앱이라 반복해서 닿아요. 메시지가 잘리지 않아요.'],
+  ['이번 캠페인에 넓게 닿는 상품이에요', '{시기} 신제품을 자세히 소개하기 좋은 피드 상품이에요. 누르면 브랜드 페이지로 바로 이어져요. 집행 경험 평가가 높고, {업종} 업종 집행 경험이 많으며 효율 등급도 높아요. 처음 써도 안정적이에요.'],
+  ['숏폼 영상으로 젊은 층에 빠르게 닿아요', '젊은 층에 {시기} 신제품을 빠르게 알리기 좋은 숏폼 상품이에요. 추천 피드 사이에 세로 영상으로 보여요. 사용 추세 평가가 높고, 매일 여는 습관·스낵형 매체예요. 반복 노출이 쉬워요.'],
+  ['여러 지면을 한 번에 묶어 운영해요', '{목적} 목적의 캠페인을 여러 지면에서 한 번에 운영하기 좋은 상품이에요. 검색과 유튜브에 함께 보여요. {목적} 효율 평가가 높고, 효율 등급이 높은 가성비형이에요. 예산을 따로 나누지 않아도 돼요.'],
+  ['구매를 앞둔 사람에게 바로 닿아요', '{목적} 목적의 {업종} 캠페인에 맞게 구매 직전의 사람에게 닿아요. 네이버 쇼핑 검색 결과에 보여요. {목적} 효율 평가가 높고, 목적·유틸리티형 매체에 효율 등급도 높아요. 관심이 구매로 잘 이어져요.'],
+  ['카카오 지면 전반에 고르게 닿아요', '{시기} 런칭 기간 내내 {업종} 고객에게 반복해서 닿기 좋은 배너 상품이에요. 카카오 곳곳에 보여요. 도달 규모 평가가 높고, 생활 장악형 대형 매체라 매일 마주쳐요. 하루에도 여러 번 보여요.'],
+  ['인스타그램 쇼핑 흐름에 잘 맞아요', '{목적} 목적의 {업종} 캠페인에 맞게 상품을 보고 바로 구매로 넘어가요. 인스타그램 피드와 스토리에 보여요. 업종 적합 평가가 높고, 같은 업종 집행 경험이 많아요. 코어 유저도 있어요.'],
+  ['피드 영상으로 관심층을 넓혀 줘요', '{업종} 관심층을 넓히기 좋은 피드 영상 상품이에요. 유튜브 홈과 쇼츠를 둘러보는 사람에게 보여요. 사용 추세 평가가 높고, 규모 등급이 대형인 일상 앱이에요. 많은 사람에게 넓게 닿기 좋아요.'],
+  ['모바일 메인에서 존재감을 키워 줘요', '{시기} 런칭 첫 주에 신제품을 크게 알리기 좋은 대형 노출 상품이에요. 네이버 앱 첫 화면 위쪽에 보여요. 도달 규모 평가가 높고, 생활 장악형 대형 매체예요. 노출 계획을 세우기 쉬워요.'],
+  ['상품 카탈로그를 그대로 보여 줘요', '{목적} 목적의 캠페인에 맞게 등록한 상품을 그대로 보여 줘요. 틱톡과 제휴 앱에 소재가 자동으로 보여요. {목적} 효율 평가가 높고, 효율 등급이 높은 가성비형이에요. 상품 수가 많을 때 잘 맞아요.'],
+  ['카카오 지면에서 상품을 바로 보여 줘요', '구매를 망설이는 {업종} 고객을 다시 붙잡기 좋은 쇼핑 상품이에요. 카카오 곳곳에 상품이 보여요. 집행 경험 평가가 높고, 같은 업종 집행 경험이 많으며 효율 등급도 높아요. 운영 사례가 충분해요.'],
+  ['피드에서 랜딩 클릭을 모으기 좋아요', '{시기} 프로모션 페이지로 방문을 모으기 좋은 피드 상품이에요. 페이스북과 인스타그램에 함께 보여요. {목적} 효율 평가가 높고, 효율 등급이 높으면서 단가가 하락 추세예요. 방문을 더 모을 수 있어요.'],
+  ['배너로 넓은 지면에 꾸준히 닿아요', '{시기} 런칭 기간 내내 브랜드를 꾸준히 보여 주기 좋은 배너 상품이에요. 제휴 사이트와 앱에 보여요. 도달 규모 평가가 높고, 단가 등급이 저렴한 물량형이에요. 많은 사람에게 넓게 닿기 좋아요.'],
+  ['네이버 메인에서 상품을 바로 보여 줘요', '{목적} 목적의 {업종} 캠페인에 맞게 관심이 바로 구매로 이어져요. 네이버 앱 첫 화면에 상품이 보여요. 사용 추세 평가가 높고, 생활 장악형 매체에 효율 등급도 높아요. 업종 쓰임도 늘고 있어요.'],
+  ['제휴 앱 사용자에게 영상으로 닿아요', '주요 매체로 닿기 어려운 사람에게 {시기} 런칭을 알리기 좋은 영상 상품이에요. 제휴 앱에서 보여요. 도달 규모 평가가 높고, 단가 등급이 저렴한 습관·스낵형 매체예요. 보조 매체로 함께 쓰기 좋아요.'],
+  ['방송 클립 시청자를 골라 닿을 수 있어요', '{업종}에 관심 있는 시청자에게 영상을 보여 주기 좋은 상품이에요. 방송사 클립 영상 앞에 보여요. 업종 적합 평가가 높고, 몰입·콘텐츠형 매체에 코어 유저도 있어요. 브랜드 신뢰를 쌓기 좋아요.'],
+  ['6초 영상으로 짧고 강하게 기억돼요', '{시기} 런칭 메시지를 짧게 반복해 남기기 좋은 영상 상품이에요. 영상 시작 전에 건너뛸 수 없게 나와요. 도달 규모 평가가 높고, 규모 등급이 대형인 일상 앱이에요. 반복 노출이 쉬워요.'],
+  ['브랜드를 찾는 사람에게 정확히 닿아요', '{시기} 런칭 이후 늘어나는 브랜드 검색을 맞이하기 좋은 상품이에요. 검색 결과 맨 위에 크게 보여요. 업종 적합 평가가 높고, 목적·유틸리티형 매체에 단가가 유지 추세예요. 비용 계획이 쉬워요.'],
+  ['카카오 지면에서 영상 조회를 모아요', '{업종} 영상 소재를 넓은 사람에게 보여 주기 좋은 영상 상품이에요. 카카오 곳곳에서 영상이 보여요. {목적} 효율 평가가 높고, 효율 등급이 높은 가성비형이에요. 예산을 아껴 쓰기 좋아요.'],
+  ['릴스 영상으로 시청 완료를 늘려 줘요', '{시기} 런칭 메시지를 짧은 세로 영상으로 전하기 좋은 상품이에요. 릴스와 피드에 보여요. 사용 추세 평가가 높고, 습관·스낵형 매체에 효율 등급도 높아요. 끝까지 보는 사람이 많아요.'],
+  ['틱톡 영상에서 랜딩 방문을 모아요', '{시기} 신제품 페이지로 젊은 층의 방문을 모으기 좋은 숏폼 상품이에요. 영상에서 바로 페이지로 이어져요. 사용 추세 평가가 높고, 단가가 하락 추세인 일상 앱이에요. 방문을 모으기 좋아요.'],
+  ['카카오톡 채팅탭 상단을 기간으로 잡아요', '{시기} 런칭 기간에 노출 공백 없이 알리기 좋은 기간형 상품이에요. 채팅탭 맨 위에 빠짐없이 보여요. 도달 규모 평가가 높고, 생활 장악형 대형 매체예요. 거의 모든 이용자에게 닿아요.']
 ]
 
 // ---------- BudgetOpt 2.0 연계 전달 판별 (샘플) ----------
@@ -188,12 +193,19 @@ interface VariantSpec {
   fromDescription: boolean
   /** 축 id 목록 (5 또는 6개) */
   axisIds: string[]
-  /** 축별 가중치 (샘플 순위 산출용. 화면에는 노출하지 않음) */
-  weights: number[]
+  /** 속성 조건 (생성 Step 2 속성 카탈로그의 id·값) */
   conditions: ACAppliedCondition[]
-  /** 대안 카드 구성 (상품 인덱스) */
-  alts: { industryFavorite?: number; topPerformer?: number }
-  coWinner?: 'industry' | 'kpi'
+  /** 특성 조건 (생성 Step 2 특성 카탈로그의 id) */
+  traits: ACAppliedTrait[]
+  /**
+   * Best Fit 점수 합 모양 (1위 대비 비율). 차트 해석 유형이 변형마다 다르게 나오도록 정함
+   * - head: 앞쪽 몇 개의 비율, 나머지는 tailFrom → tailTo로 고르게 낮아짐
+   */
+  shape: { head: number[]; tailFrom: number; tailTo: number }
+  /** Good Fit 1위의 비율 (Best Fit 마지막과의 간격으로 그룹 경계가 정해짐) */
+  goodFrom: number
+  /** 업종 집행 건수 샘플: Best Match의 건수, 모름(null)으로 둘 Best Fit 인덱스 */
+  runs: { bestMatch: number; unknown: number[] }
   insightOk: boolean
 }
 
@@ -201,50 +213,60 @@ const VARIANTS: Record<Variant, VariantSpec> = {
   A: {
     bestCount: 24, goodCount: 26, totalPool: 214, fromDescription: true,
     axisIds: ['fit', 'kpi', 'exp', 'trend', 'reach', 'target'],
-    weights: [1.6, 1.5, 1.2, 0.8, 0.5, 0.4],
     conditions: [
-      { conditionId: 'format', values: ['동영상', '이미지'] },
+      { conditionId: 'objective', values: ['전환'] },
       { conditionId: 'buy', values: ['성과형'] },
-      { conditionId: 'placement', values: ['TikTok'], relaxed: true },
-      { conditionId: 'budget', values: ['3000'] },
+      { conditionId: 'placement', values: ['틱톡'], relaxed: true },
+      { conditionId: 'format', values: ['동영상', '이미지'] },
+      { conditionId: 'video', values: ['숏폼 세로형'], relaxed: true },
       { conditionId: 'device', values: ['모바일'] },
-      { conditionId: 'target', values: ['리타겟팅'], relaxed: true },
-      { conditionId: 'exp', values: ['집행 경험이 많은 곳'] }
+      { conditionId: 'budget', values: ['3000'] }
     ],
-    alts: { industryFavorite: 2, topPerformer: 1 },
+    traits: [{ traitId: 'launch' }, { traitId: 'experienced' }],
+    // 낙차형: 상위 3개가 비슷하고 4위부터 뚝 떨어짐 + 분리형
+    shape: { head: [1, 0.975, 0.955], tailFrom: 0.85, tailTo: 0.76 },
+    goodFrom: 0.68,
+    runs: { bestMatch: 31, unknown: [4, 9, 15] },
     insightOk: true
   },
   B: {
     bestCount: 20, goodCount: 14, totalPool: 187, fromDescription: true,
     axisIds: ['fit', 'kpi', 'exp', 'trend', 'reach', 'target'],
-    weights: [1, 1, 1, 1, 1, 1],
     conditions: [
       { conditionId: 'format', values: ['동영상'] },
-      { conditionId: 'scale', values: ['대형 매체'] }
+      { conditionId: 'video', values: ['스킵 불가'] }
     ],
-    // 두 관점의 1등이 같은 상품: 병합하지 않고 카드 두 장에 각각 표시
-    alts: { industryFavorite: 2, topPerformer: 2 },
+    traits: [{ traitId: 'large' }, { traitId: 'year-end' }, { traitId: 'core', relaxed: true }],
+    // 독보형 + 분리형. Best Match가 업종 집행도 1위 → Industry Favorite과 같은 상품(병합 없음)
+    shape: { head: [1, 0.9], tailFrom: 0.89, tailTo: 0.75 },
+    goodFrom: 0.68,
+    runs: { bestMatch: 140, unknown: [6] },
     insightOk: true
   },
   C: {
     bestCount: 12, goodCount: 9, totalPool: 156, fromDescription: false,
     axisIds: ['fit', 'kpi', 'exp', 'reach', 'trend'],
-    weights: [1, 1, 1, 1, 1],
     conditions: [],
-    alts: { topPerformer: 3 },
-    coWinner: 'industry',
+    traits: [],
+    // 균질형 + 인접형 (Good Fit 상위도 가까움)
+    shape: { head: [1], tailFrom: 0.985, tailTo: 0.9 },
+    goodFrom: 0.875,
+    runs: { bestMatch: 12, unknown: [2, 5] },
     insightOk: true
   },
   D: {
     bestCount: 18, goodCount: 0, totalPool: 98, fromDescription: true,
     axisIds: ['fit', 'kpi', 'exp', 'trend', 'reach', 'target'],
-    weights: [1.6, 1.5, 1.2, 0.8, 0.5, 0.4],
     conditions: [
       { conditionId: 'buy', values: ['성과형'] },
-      { conditionId: 'billing', values: ['CPC', 'CPA'] },
+      { conditionId: 'billing', values: ['클릭 과금(CPC)', '전환 과금(CPA)'] },
       { conditionId: 'placement', values: ['네이버 메인'], exclude: true }
     ],
-    alts: { industryFavorite: 2, topPerformer: 1 },
+    traits: [{ traitId: 'value' }],
+    // 완만형 + Good Fit 없음. 해석 생성 실패 예시
+    shape: { head: [1], tailFrom: 0.975, tailTo: 0.72 },
+    goodFrom: 0,
+    runs: { bestMatch: 22, unknown: [] },
     insightOk: false
   }
 }
@@ -288,27 +310,74 @@ function axesOf(ids: string[], kpiLabel: string): ACEvalAxis[] {
 
 // ---------- 상품 속성 (상품명 기반 예시 값) ----------
 
+const BILLING_LABEL: Record<string, string> = {
+  CPM: '노출 과금(CPM)', CPC: '클릭 과금(CPC)', CPV: '조회 과금(CPV)', CPA: '전환 과금(CPA)', CPT: '기간 과금(CPT)', ROAS: '자동 입찰'
+}
+/** 세부 목적: 상품명 키워드 → 카탈로그 값 (없으면 undefined) */
+function objectivesOf(product: string, guaranteed: boolean): string[] | undefined {
+  const rules: [RegExp, string][] = [
+    [/앱 설치/, '앱 설치'], [/카탈로그|판매/, '카탈로그 판매'], [/쇼핑 프로모션/, '쇼핑 프로모션'],
+    [/웹사이트 전환/, '웹 전환'], [/전환/, '전환'], [/랜딩 페이지/, '랜딩페이지 조회'], [/링크 클릭/, '링크 클릭'],
+    [/ThruPlay/, '동영상 조회(ThruPlay)'], [/6초 조회/, '동영상 조회(6초)'], [/조회/, '동영상 조회'],
+    [/게시물 참여/, '게시물 참여'], [/팔로워/, '팔로워'], [/참여 유도/, '참여 유도'], [/인지도 및 트래픽/, '인지도·트래픽'],
+    [/방문/, '방문'], [/도달|리치/, '도달'], [/인지도/, '브랜드 인지도']
+  ]
+  const hit = rules.find(([re]) => re.test(product))
+  if (hit) return [hit[1]]
+  return guaranteed ? [/CPT/.test(product) ? '기간 노출' : '노출'] : undefined
+}
+/** 지면: 매체·상품명 → 카탈로그 값 (없으면 undefined) */
+function placementsOf(media: string, product: string): string[] | undefined {
+  switch (media) {
+    case 'kakao 모먼트':
+      if (/채팅탭/.test(product)) return ['카카오톡 비즈보드(채팅탭)']
+      if (/비즈보드/.test(product)) return ['카카오톡 비즈보드']
+      if (/카탈로그/.test(product)) return ['카카오 상품 카탈로그']
+      if (/포커스/.test(product)) return ['카카오 포커스 풀뷰']
+      if (/프로필/.test(product)) return ['카카오 프로필 풀뷰']
+      if (/동영상/.test(product)) return ['카카오 동영상']
+      return ['카카오 디스플레이']
+    case 'NAVER 성과형 DA':
+      if (/스마트채널/.test(product)) return ['네이버 패밀리 매체 스마트채널']
+      if (/밴드/.test(product)) return ['밴드']
+      if (/쇼핑/.test(product)) return ['네이버 쇼핑']
+      if (/메인/.test(product)) return ['네이버 메인']
+      return ['네이버 피드']
+    case 'NAVER 보장형 DA':
+      if (/브랜드검색/.test(product)) return ['네이버 브랜드검색']
+      if (/웹툰/.test(product)) return ['네이버 웹툰']
+      if (/스노우/.test(product)) return ['스노우']
+      if (/스마트채널/.test(product)) return ['네이버 스마트채널']
+      return ['네이버 메인']
+    case 'Google Ads':
+      if (/마스트헤드/.test(product)) return ['유튜브 홈(마스트헤드)']
+      if (/인스트림|범퍼|동영상|트루뷰/.test(product)) return ['유튜브']
+      if (/디스플레이/.test(product)) return ['구글 디스플레이 네트워크']
+      if (/앱 설치/.test(product)) return ['구글 플레이', '유튜브']
+      return undefined
+    case 'Meta': {
+      const out = [/facebook/.test(product) && '페이스북', /instagram/.test(product) && '인스타그램'].filter(Boolean) as string[]
+      return out.length ? out : undefined
+    }
+    case 'TikTok': return /Pangle/.test(product) ? ['틱톡', '팡글'] : ['틱톡']
+    case 'SMR': return ['SMR']
+    case 'Targetpick': return ['타겟픽']
+    default: return undefined
+  }
+}
 function attributesOf(media: string, product: string, idx: number): ACProductAttributes {
   const isGuaranteed = media === 'NAVER 보장형 DA' || /_CPT$|CPT$/.test(product)
-  const billing = (product.match(/_(CPC|CPM|CPV|CPA|CPT|ROAS)$/) || [])[1]
+  const code = (product.match(/_(CPC|CPM|CPV|CPA|CPT|ROAS)$/) || product.match(/(CPT)$/) || [])[1]
     ?? (media === 'Meta' || media === 'TikTok' ? 'CPM' : media === 'SMR' || media === 'Targetpick' ? 'CPM' : undefined)
-  const isVideo = /동영상|비디오|인스트림|영상|Video|ThruPlay|범퍼|Live|콘텐츠|랜덤/.test(product) || media === 'SMR'
+  const isVideo = /동영상|비디오|인스트림|영상|Video|ThruPlay|범퍼|Live|콘텐츠|랜덤|트루뷰/.test(product) || media === 'SMR'
   const isCatalog = /카탈로그/.test(product)
-  const formats = isCatalog ? ['카탈로그'] : isVideo ? ['동영상'] : /배너|이미지|디스플레이|스플래시|보드|브랜드검색|풀뷰/.test(product) ? ['이미지'] : ['이미지', '동영상']
-  const videoSpec = !formats.includes('동영상') ? undefined
-    : /건너뛸 수 없는|논스킵/.test(product) ? '스킵 불가 · 15초'
-      : /범퍼|6초/.test(product) ? '스킵 불가 · 6초'
-        : '스킵 가능'
-  const targetingByMedia: Record<string, string[] | undefined> = {
-    Meta: ['연령', '성별', '지역', '관심사', '리타겟팅'],
-    'Google Ads': ['연령', '성별', '관심사', '리타겟팅'],
-    'kakao 모먼트': ['연령', '성별', '지역', '관심사'],
-    'NAVER 성과형 DA': ['연령', '성별', '지역', '관심사'],
-    'NAVER 보장형 DA': /브랜드검색/.test(product) ? undefined : ['연령', '성별'],
-    TikTok: ['연령', '성별', '관심사'],
-    SMR: ['콘텐츠'],
-    Targetpick: ['연령', '성별', '지역']
-  }
+  const formats = isCatalog ? ['카탈로그'] : /캐러셀/.test(product) ? ['캐러셀']
+    : isVideo ? ['동영상'] : /배너|이미지|디스플레이|스플래시|보드|브랜드검색|풀뷰/.test(product) ? ['이미지'] : ['이미지', '동영상']
+  const videoFormat = !formats.includes('동영상') ? undefined
+    : /건너뛸 수 없는|논스킵/.test(product) ? '스킵 불가'
+      : /범퍼|6초/.test(product) ? '범퍼(6초)'
+        : media === 'TikTok' ? '숏폼 세로형'
+          : '스킵 가능'
   const recommendedByMedia: Record<string, string> = {
     Meta: '20~30대 · 쇼핑 관심',
     TikTok: '10~20대 · 숏폼 시청',
@@ -321,35 +390,36 @@ function attributesOf(media: string, product: string, idx: number): ACProductAtt
       : ['모바일', 'PC']
   const minBudgets = [300, undefined, 500, 1000]
   return {
+    objectives: objectivesOf(product, isGuaranteed),
     buyType: isGuaranteed ? '보장형' : '성과형',
-    billing,
+    guarantee: isGuaranteed ? (/CPT/.test(product) ? '기간 보장(CPT)' : '노출 보장(CPM)') : undefined,
+    billing: code ? BILLING_LABEL[code] : undefined,
+    placements: placementsOf(media, product),
     formats,
-    videoSpec,
-    targeting: targetingByMedia[media],
-    recommendedTarget: idx % 3 === 0 ? recommendedByMedia[media] : undefined,
+    videoFormat,
     devices,
-    guarantee: isGuaranteed ? (/CPT/.test(product) ? '기간 보장' : '노출 보장') : undefined,
-    minBudgetManwon: isGuaranteed ? 3000 : minBudgets[idx % 4]
+    minBudgetManwon: isGuaranteed ? 3000 : minBudgets[idx % 4],
+    recommendedTarget: idx % 3 === 0 ? recommendedByMedia[media] : undefined
   }
 }
 
 /** 조건 id → 상품 속성 키 (✓·조건 완화 표시용) */
 const CONDITION_ATTR: Record<string, ACAttributeKey> = {
-  format: 'formats', buy: 'buyType', billing: 'billing', device: 'devices',
-  target: 'targeting', guarantee: 'guarantee', budget: 'minBudgetManwon'
+  objective: 'objectives', buy: 'buyType', guarantee: 'guarantee', billing: 'billing', placement: 'placements',
+  format: 'formats', video: 'videoFormat', device: 'devices', budget: 'minBudgetManwon'
 }
 
 function conditionMatches(cond: ACAppliedCondition, a: ACProductAttributes): boolean {
   switch (cond.conditionId) {
     case 'format': return !!a.formats?.some(f => cond.values.includes(f))
     case 'buy': return !!a.buyType && cond.values.includes(a.buyType)
-    case 'billing': return !!a.billing && cond.values.includes(a.billing)
+    // 조건 값은 코드(CPC) 또는 카탈로그 값(클릭 과금(CPC)) 둘 다 허용
+    case 'billing': return !!a.billing && cond.values.some(v => a.billing!.includes(v))
     case 'device': return !!a.devices?.some(d => cond.values.includes(d))
-    case 'target': {
-      const want = cond.values.flatMap(v => (v === '데모' ? ['연령', '성별'] : [v]))
-      return !!a.targeting?.some(t => want.includes(t))
-    }
-    case 'guarantee': return !!a.guarantee && cond.values.includes(a.guarantee)
+    case 'objective': return !!a.objectives?.some(o => cond.values.includes(o))
+    case 'placement': return !!a.placements?.some(pl => cond.values.includes(pl))
+    case 'video': return !!a.videoFormat && cond.values.includes(a.videoFormat)
+    case 'guarantee': return !!a.guarantee && cond.values.some(v => a.guarantee!.startsWith(v))
     case 'budget': return a.minBudgetManwon !== undefined && a.minBudgetManwon <= Number(cond.values[0])
     default: return false
   }
@@ -370,26 +440,58 @@ function matchKeys(conditions: ACAppliedCondition[], a: ACProductAttributes) {
 // ---------- 프로모션 (캠페인 기간 기준 예시) ----------
 
 function promotionsOf(idx: number, start: string): ACPromotion[] {
-  const base = (name: string, s: number, e: number, benefit: string): ACPromotion => ({
-    name,
-    startDate: addDays(start, s),
-    endDate: addDays(start, e),
-    benefit,
-    condition: '최소 집행 1,000만 원 이상, 다른 프로모션과 중복 적용 불가',
-    advantage: '같은 예산으로 노출을 더 확보할 수 있습니다.',
-    sourceUrl: 'https://mts.example.com/promotion'
-  })
+  const base = (
+    name: string, s: number, e: number, benefits: string[],
+    more?: { quarter?: boolean; conditions?: string[]; notes?: string[] }
+  ): ACPromotion => {
+    // quarter: 원문이 분기 표기인 예시 (캠페인 시작일이 속한 분기, 날짜는 분기 첫날~마지막 날)
+    const y = Number(start.slice(0, 4))
+    const q = Math.floor((Number(start.slice(5, 7)) - 1) / 3)
+    const qStart = `${y}-${String(q * 3 + 1).padStart(2, '0')}-01`
+    const qEnd = addDays(`${q === 3 ? y + 1 : y}-${String(q === 3 ? 1 : q * 3 + 4).padStart(2, '0')}-01`, -1)
+    const startDate = more?.quarter ? qStart : addDays(start, s)
+    const endDate = more?.quarter ? qEnd : addDays(start, e)
+    return {
+      name,
+      periodText: more?.quarter ? `${String(y).slice(2)}년 ${q + 1}Q` : `${startDate.replace(/-/g, '.')} ~ ${endDate.replace(/-/g, '.')}`,
+      startDate,
+      endDate,
+      benefits,
+      conditions: more?.conditions ?? ['1,000만원 이상 집행 시'],
+      notes: more?.notes ?? ['다른 프로모션과 중복 적용 불가'],
+      sourceUrl: 'https://mts.example.com/promotion'
+    }
+  }
   switch (idx) {
-    case 0: return [base('연말 비즈보드 보너스 노출', 0, 20, '집행 금액의 10% 추가 노출')]
+    // 분기 표기 + 대상별 조건 2개 + 유의사항 5개: 유의사항 3개까지 보이고 `+2개 더 보기` (6.10.3)
+    case 0: return [base('분기 비즈보드 보너스', 0, 0, ['보너스율 50%'], {
+      quarter: true,
+      conditions: ['카카오 모먼트 집행 광고주: 3,000만원 이상 집행 시', '카카오 모먼트 최초 집행 광고주: 500만원 이상 집행 시'],
+      notes: [
+        '광고주 단위로 부여',
+        '총 합산 보너스율은 최대 50%에 한함',
+        '입점사 할인(10%)은 단가에 선적용 후 보너스 적용',
+        '구좌제 상품은 보너스 밸류로 제공',
+        '청구 월 단위로 적용되며 이월 소진 불가'
+      ]
+    })]
     // 겹치는 프로모션 2개: 겹친 날이 더 많은 '런칭 지원'이 표시돼야 함 (6.5)
     case 3: return [
-      base('신규 광고주 웰컴 혜택', 0, 9, '첫 집행 5% 할인'),
-      base('시즌 런칭 지원', 5, 24, '집행 금액의 7% 추가 노출')
+      base('신규 광고주 웰컴 혜택', 0, 9, ['첫 집행 5% 할인']),
+      base('시즌 런칭 패키지', 5, 24, ['소재 교체 1회 무상'], {
+        conditions: ['광고기간 2주 (최소 집행 단위)'],
+        notes: [
+          '수수료율: 광고비의 15% (대행사 또는 렙사 단독 진행 시) / 20% (대행사+렙사 공동 진행 시)',
+          '위약금: 라이브 3주 전 취소 시 30%, 2주 전 취소 시 50%',
+          '데이터 리포트는 주간 리포트로 제공되며, 매주 월요일 오전 10시 이전에 전달',
+          '제공 구좌는 배너 별로 1개 구좌이며, 단독 노출이 아닌 타 배너와 함께 노출'
+        ]
+      })
     ]
-    case 6: return [base('쇼핑 영역 시즌 할인', 3, 30, 'CPC 8% 할인')]
+    case 6: return [base('쇼핑 영역 시즌 할인', 3, 30, ['CPC 8% 할인'])]
     // 캠페인 기간과 겹치지 않음: 표시되면 안 됨 (V10)
-    case 9: return [base('지난 분기 영상 프로모션', -40, -1, '조회당 단가 6% 할인')]
-    case 26: return [base('디스플레이 네트워크 보너스', 0, 14, '노출 5% 추가')]
+    case 9: return [base('지난 분기 영상 프로모션', -40, -1, ['조회당 단가 6% 할인'])]
+    case 26: return [base('디스플레이 네트워크 보너스', 0, 14, ['노출 5% 추가'])]
     default: return []
   }
 }
@@ -425,14 +527,114 @@ function scoresOf(spec: VariantSpec, variant: Variant, idx: number, group: ACFit
   return scores
 }
 
-function weighted(spec: VariantSpec, scores: Record<string, number>): number {
-  return spec.axisIds.reduce((s, id, k) => s + scores[id] * spec.weights[k], 0)
+const sumOf = (scores: Record<string, number>) => Object.values(scores).reduce((a, b) => a + b, 0)
+/** 축 점수를 비율대로 맞춰 점수 합을 목표값에 가깝게 함 (축별 강약은 유지) */
+function scaleTo(scores: Record<string, number>, target: number) {
+  // 상한(99)에 걸린 축 때문에 합이 모자라면 몇 번 더 맞춤
+  for (let n = 0; n < 4; n++) {
+    const f = target / (sumOf(scores) || 1)
+    Object.keys(scores).forEach(id => { scores[id] = clamp(scores[id] * f) })
+  }
+}
+/** Best Fit i번째(0 = Best Match)의 목표 비율 */
+function shapeRatio(spec: VariantSpec, i: number): number {
+  const { head, tailFrom, tailTo } = spec.shape
+  if (i < head.length) return head[i]
+  const tailLen = spec.bestCount - head.length
+  const t = tailLen <= 1 ? 0 : (i - head.length) / (tailLen - 1)
+  return tailFrom + (tailTo - tailFrom) * t
 }
 
 // ---------- 결과 생성 ----------
 
+/** Good Fit 선별 이유 ① (상품별): 이 캠페인에 함께 볼 이유 (인덱스 24~49) */
+const GOOD_LEADS: string[] = [
+  '{시기} 런칭 소식을 동호회·모임 이용자에게 알리기 좋은 밴드 피드 상품이에요.',
+  '{목적} 목적의 이번 캠페인에서 네이버 패밀리 서비스 이용자까지 넓혀 주는 배너 상품이에요.',
+  '{업종} 브랜드를 제휴 사이트 곳곳에서 꾸준히 보여 주기 좋은 배너 상품이에요.',
+  '{시기} 런칭 당일 하루를 크게 알려야 할 때 함께 쓰기 좋은 유튜브 홈 대형 영상 상품이에요.',
+  '{시기} 런칭 노출량을 미리 확보해 두고 싶을 때 맞는 인스타그램 예약형 상품이에요.',
+  '{업종} 신제품에 대한 좋아요·댓글 반응을 모으고 싶을 때 맞는 페이스북 피드 상품이에요.',
+  '{업종} 제품 여러 개를 한 번에 넘겨 보여 주기 좋은 틱톡 이미지 슬라이드 상품이에요.',
+  '{시기} 런칭 이후에도 브랜드 계정 팔로워를 꾸준히 늘리고 싶을 때 맞는 틱톡 영상 상품이에요.',
+  '{시기} 런칭 기간 동안 카카오 상단 큰 보드 자리를 잡아 두기 좋은 기간형 상품이에요.',
+  '카카오톡 친구 프로필을 여는 순간 화면 전체로 {업종} 브랜드를 보여 주는 기간형 상품이에요.',
+  '{시기} 런칭 시간대에 맞춰 네이버 PC 첫 화면을 잡아 두기 좋은 시간대형 상품이에요.',
+  '웹툰을 즐겨 보는 젊은 독자에게 {업종} 브랜드를 알리기 좋은 웹툰 배너 상품이에요.',
+  '방송 클립을 보는 다양한 시청자에게 {시기} 런칭 영상을 넓게 보여 주기 좋은 상품이에요.',
+  '생방송을 보는 시청자에게 {시기} 런칭 영상을 실시간으로 보여 주기 좋은 상품이에요.',
+  '제휴 앱을 여는 순간 화면 전체로 {업종} 브랜드의 첫인상을 남기기 좋은 상품이에요.',
+  '제휴 앱 화면 아래쪽에서 {업종} 브랜드를 꾸준히 보여 주기 좋은 띠배너 상품이에요.',
+  '{업종} 브랜드 앱 설치를 함께 늘리고 싶을 때 맞는 구글 앱 설치 상품이에요.',
+  '인스타그램 이용자의 {업종} 브랜드 앱 설치를 늘리고 싶을 때 맞는 상품이에요.',
+  '{시기} 이벤트 참여를 네이버 피드에서 모으고 싶을 때 맞는 참여형 상품이에요.',
+  '{시기} 런칭 영상을 유튜브에서 많은 사람에게 한 번씩 보여 주기 좋은 상품이에요.',
+  '{업종} 신제품 영상을 짧게라도 끝까지 보게 하고 싶을 때 맞는 틱톡 영상 상품이에요.',
+  '스노우 앱을 여는 순간 화면 전체로 {업종} 브랜드를 보여 주기 좋은 상품이에요.',
+  '{목적} 목적의 이번 캠페인에서 카카오 서비스 방문을 함께 늘려 주는 배너 상품이에요.',
+  '{시기} 런칭 기간에 하루 동안 닿는 사람 수를 늘리고 싶을 때 맞는 페이스북 상품이에요.',
+  '{업종} 브랜드 영상을 네이버 피드에서 보여 주고 시청을 모으기 좋은 상품이에요.',
+  '유튜브 검색 결과와 관련 영상 목록에서 {업종} 영상을 찾아보게 하는 상품이에요.'
+]
+/** Good Fit 선별 이유용 근거 라벨 문구 (샘플): 축 id → 그 축을 받치는 근거 라벨 값 */
+const GOOD_STRONG_EVIDENCE: Record<string, string> = {
+  fit: '같은 업종 집행 경험이 많아', kpi: '효율 등급이 높은 가성비형이라', exp: '같은 업종 집행 경험이 많아',
+  trend: '매일 여는 일상 앱이라', reach: '규모 등급이 대형이라', target: '코어 유저가 있어'
+}
+/** Good Fit 약한 축의 근거 라벨 값 (부정적 값은 Good Fit 약한 축에만) */
+const GOOD_WEAK_EVIDENCE: Record<string, string> = {
+  fit: '단가·효율 유형이 주의형이라', kpi: '단가가 상승 추세라', exp: '같은 업종 집행 경험이 적어',
+  trend: '간헐적으로 여는 앱이라', reach: '버티컬 매체라', target: '규모 등급이 중형이라'
+}
 function fillText(t: string, ctx: Record<string, string>): string {
   return t.replace(/\{(업종|목적|시기)\}/g, (_, k) => ctx[k])
+}
+
+/** 차트 해석 길이 (공백 포함, 15.1 Q24) */
+export const AC_INSIGHT_LEN = { min: 150, max: 170 }
+/**
+ * SpinX 차트 해석 샘플 (화면정의서 5.4.1). 실제로는 SpinX가 유형을 분류해 작성함.
+ * 구성: 모양 → 이유(막대를 높게 만든 평가 축) → 행동. 인접형은 한 구로 덧붙임. 차트 밖 내용(캠페인 설명·완화)은 쓰지 않음. 150~170자에 맞춤
+ */
+function insightOf(p: ACFitProfile, ctx: Record<string, string>): string {
+  const k = p.cliffAt ?? 3
+  const shapeText: Record<ACFitProfile['shape'], string> = {
+    dominant: '1위가 다른 매체·상품보다 확연히 앞서 있습니다.',
+    cliff: `상위 ${k}개의 적합도가 비슷하게 높고, 그 아래부터는 뚜렷하게 낮아집니다.`,
+    even: 'Best Fit 안에서는 매체·상품 간 적합도 차이가 크지 않습니다.',
+    gradual: '순위가 내려갈수록 적합도가 고르게 조금씩 낮아집니다.'
+  }
+  const shape = shapeText[p.shape]
+  // 이유: 막대를 높게 만든 평가 축만 (캠페인 설명과의 연결·완화는 상단 브리핑 몫)
+  const reason = p.shape === 'even'
+    ? `대부분의 막대가 ${ctx.강점축}에서 고르게 높은 평가를 받아 높이가 비슷합니다.`
+    : `1위 막대는 ${ctx.강점축}에서 가장 높은 평가를 받은 영향이 큽니다.`
+  const detailText: Record<ACFitProfile['shape'], string> = {
+    dominant: '다음 순위와는 대부분의 평가 축에서 고르게 차이가 납니다.',
+    cliff: `${k + 1}위부터는 주요 평가 축 점수가 함께 낮아집니다.`,
+    even: '어느 쪽을 골라도 적합도 손해는 크지 않습니다.',
+    gradual: '끊기는 지점이 없어 담을 개수는 자유롭게 정해도 됩니다.'
+  }
+  const actionText: Record<ACFitProfile['shape'], string> = {
+    dominant: '순위대로 1위부터 담아 보시길 권합니다.',
+    cliff: `상위 ${k}개를 먼저 담고, 나머지는 필요할 때 더해 보세요.`,
+    even: 'All-Rounder나 Industry Favorite처럼 다른 기준으로 골라도 좋습니다.',
+    gradual: '막대에 마우스를 올려 평가 축별 강점을 비교하며 골라 보세요.'
+  }
+  const action = actionText[p.shape]
+  const extras = p.boundary === 'adjacent' ? ['Good Fit 상위도 차이가 작아 함께 볼 만합니다.'] : []
+  // 길이 보정용 문장 (차트 안의 사실만): 모양 설명 보충, 막대 hover 안내
+  const pads = [detailText[p.shape], '막대에 마우스를 올리면 평가 축별 비중을 볼 수 있습니다.', '막대 높이는 평가 축 점수의 합입니다.']
+  const combos = [[], [0], [1], [2], [0, 2], [0, 1], [1, 2], [0, 1, 2]]
+  const build = (padIdx: number[], ex: string[]) =>
+    [shape, reason, ...padIdx.map(i => pads[i]), action, ...ex].join(' ')
+  for (let exN = extras.length; exN >= 0; exN--) {
+    for (const c of combos) {
+      const t = build(c, extras.slice(0, exN))
+      if (t.length >= AC_INSIGHT_LEN.min && t.length <= AC_INSIGHT_LEN.max) return t
+    }
+  }
+  return build([0], extras)
 }
 
 function buildResult(curation: ACCuration, variant: Variant): ACCurationResult {
@@ -446,7 +648,7 @@ function buildResult(curation: ACCuration, variant: Variant): ACCurationResult {
     시기: `${Number(curation.startDate.slice(5, 7))}월`
   }
 
-  const make = (idx: number, group: ACFitGroup, order: number): ACResultItem & { _w: number } => {
+  const make = (idx: number, group: ACFitGroup, order: number): ACResultItem => {
     const [mediaName, productName, description] = PRODUCTS[idx]
     const attributes = attributesOf(mediaName, productName, idx)
     const { matched, relaxed } = matchKeys(spec.conditions, attributes)
@@ -457,11 +659,28 @@ function buildResult(curation: ACCuration, variant: Variant): ACCurationResult {
       headline = fillText(BEST_TEXTS[idx][0], ctx)
       reason = fillText(BEST_TEXTS[idx][1], ctx)
     } else {
+      // Good Fit 선별 이유 (6.3.2): ① 함께 볼 이유 → ② 상대적으로 약한 축 + 근거 라벨(부정적 값은 여기서만). 그룹 표현 없음
       const sorted = spec.axisIds.slice().sort((a, b) => axisScores[b] - axisScores[a])
-      const strong = axes.find(a => a.id === sorted[0])!.name
-      const weak = axes.find(a => a.id === sorted[sorted.length - 1])!.name
+      const strongId = sorted[0]
+      const weakId = sorted[sorted.length - 1]
+      const strong = axes.find(a => a.id === strongId)!.name
+      const weak = axes.find(a => a.id === weakId)!.name
       headline = `${strong} 평가는 괜찮은 편이에요`
-      reason = `${weak} 평가가 상대적으로 낮아 Best Fit보다 한 걸음 뒤에 있어요. 다른 평가 축은 무난한 편이라 ${ctx.업종} 업종의 ${ctx.목적} 캠페인에서 주력 상품을 보완하는 선택지로 검토해 보세요. 예산에 여유가 있을 때 함께 담기 좋아요.`
+      const se = GOOD_STRONG_EVIDENCE[strongId]
+      const we = GOOD_WEAK_EVIDENCE[weakId]
+      // ②는 문장 틀을 돌려 가며 써서 목록에서 같은 문장이 반복되지 않게 함
+      const tails = [
+        `${strong} 평가가 높아요. 다만 ${weak} 평가는 낮고 ${we}, 보완용으로 맞아요.`,
+        `${se} ${strong} 평가는 높아요. ${weak} 평가는 낮고 ${we}, 함께 쓸 때 맞아요.`,
+        `${strong} 평가가 높아 보조로 좋아요. ${weak} 평가는 낮고 ${we}, 묶어 쓰는 게 좋아요.`
+      ]
+      // 100~120자에 맞춤: 순서대로 돌려 쓰되 범위를 벗어나면 다른 틀 → 보강 구를 붙인 틀 순으로 고름
+      const lead = fillText(GOOD_LEADS[idx - 24], ctx)
+      const pad = ' 예산을 나눠 함께 담기 좋아요.'
+      const rotated = tails.map((_, k) => tails[(order + k) % tails.length])
+      const candidates = [...rotated, ...rotated.map(t => t + pad)].map(t => `${lead} ${t}`)
+      reason = candidates.find(t => t.length >= 100 && t.length <= 120)
+        ?? candidates.reduce((a, b) => (Math.abs(b.length - 110) < Math.abs(a.length - 110) ? b : a))
     }
     return {
       id: `p${idx}`,
@@ -470,6 +689,7 @@ function buildResult(curation: ACCuration, variant: Variant): ACCurationResult {
       mediaName,
       productName,
       description,
+      unit: 'product',
       detail: DETAILS[idx],
       headline,
       reason,
@@ -479,26 +699,28 @@ function buildResult(curation: ACCuration, variant: Variant): ACCurationResult {
       relaxedAttributeKeys: relaxed,
       promotions: promotionsOf(idx, curation.startDate),
       boSupported: (boMediaData as Record<string, string[]>)[mediaName]?.includes(productName) ?? false,
-      _w: 0
+      industryRuns: null
     }
   }
 
   const best = Array.from({ length: spec.bestCount }, (_, i) => make(i, 'best', i))
   const good = Array.from({ length: spec.goodCount }, (_, j) => make(24 + j, 'good', j))
-  // 샘플 전제: 0번이 종합 적합도 1위(Best Match). 넘는 상품은 점수를 비율대로 낮춤
-  const topW = weighted(spec, best[0].axisScores)
-  best.slice(1).forEach(it => {
-    const w = weighted(spec, it.axisScores)
-    if (w >= topW - 4) {
-      const f = (topW - 8) / w
-      spec.axisIds.forEach(id => { it.axisScores[id] = clamp(it.axisScores[id] * f) })
-    }
-  })
+  // 샘플 전제: 축 점수에 가중치가 포함되어 점수 합 = 종합 적합도. 변형별 모양에 맞춰 점수 합을 맞춤
+  const top = spec.axisIds.length * 80
+  best.forEach((it, i) => scaleTo(it.axisScores, top * shapeRatio(spec, i)))
+  good.forEach((it, j) => scaleTo(it.axisScores, top * (spec.goodFrom - j * 0.012)))
   for (const group of [best, good]) {
-    group.forEach(it => { it._w = weighted(spec, it.axisScores) })
-    group.slice().sort((a, b) => b._w - a._w).forEach((it, r) => { it.rank = r + 1 })
+    group.slice().sort((a, b) => sumOf(b.axisScores) - sumOf(a.axisScores)).forEach((it, r) => { it.rank = r + 1 })
   }
-  const items: ACResultItem[] = [...best, ...good].map(({ _w, ...rest }) => rest)
+  // 업종 집행 건수 (샘플): Best Match는 변형별 값, 나머지는 결정적 난수. 일부는 0건·모름
+  best.forEach((it, i) => {
+    if (spec.runs.unknown.includes(i)) { it.industryRuns = null; return }
+    if (i === 0) { it.industryRuns = spec.runs.bestMatch; return }
+    const r = rnd()
+    it.industryRuns = r < 0.18 ? 0 : Math.round(4 + r * 120)
+  })
+  good.forEach(it => { it.industryRuns = rnd() < 0.2 ? null : Math.round(rnd() * 60) })
+  const items: ACResultItem[] = [...best, ...good]
   items.filter(i => i.group === 'best').forEach(i => {
     if (BO_UNSUPPORTED_RANKS.includes(i.rank)) i.boUnsupported = true
     const kpis = Object.entries(BO_NO_MODEL_RANKS).filter(([, ranks]) => ranks.includes(i.rank)).map(([k]) => k)
@@ -506,22 +728,10 @@ function buildResult(curation: ACCuration, variant: Variant): ACCurationResult {
   })
   const bestMatch = items.find(i => i.group === 'best' && i.rank === 1)!
 
-  const ifSentence = `Best Fit 중 ${curation.industry} 업종 캠페인 ${48 + curation.id}건으로 가장 많이 집행되었습니다.`
-  const tpSentence = `Best Fit 중 ${kpi.label} 기준 과거 ${kpi.metric}가 가장 우수했습니다.`
-  const altCards: ACAltCard[] = []
-  if (spec.alts.industryFavorite !== undefined) altCards.push({ kind: 'industryFavorite', itemId: `p${spec.alts.industryFavorite}`, sentence: ifSentence })
-  if (spec.alts.topPerformer !== undefined) altCards.push({ kind: 'topPerformer', itemId: `p${spec.alts.topPerformer}`, sentence: tpSentence })
-
-  const coWinners = spec.coWinner === 'industry' ? ['같은 업종 집행'] : spec.coWinner === 'kpi' ? [`${kpi.label} 효율`] : []
-
+  const altCards = selectAltCards(items)
+  const profile = classifyFit(items)
   const strongAxis = axes.slice().sort((a, b) => bestMatch.axisScores[b.id] - bestMatch.axisScores[a.id])[0].name
-  const insight = !spec.insightOk ? null
-    : `이번 큐레이션은 캠페인 설명의 ${kpi.label} 목적과 ${ctx.시기} 런칭 일정을 반영해 평가 축을 골랐습니다. `
-      + `Best Match는 ${strongAxis}에서 가장 강해 이번 캠페인 기준 1위가 되었습니다. `
-      + (variant === 'A' || variant === 'D'
-        ? '점수 합이 더 높은 상품도 있지만, 이번 캠페인에서 중요한 축의 평가가 낮아 순위가 뒤로 밀렸습니다.'
-        : '다음 순위 상품과는 대부분의 평가 축에서 고르게 차이가 납니다.')
-
+  const insight = !spec.insightOk ? null : insightOf(profile, { ...ctx, 강점축: strongAxis })
   return {
     curation,
     axes,
@@ -530,9 +740,9 @@ function buildResult(curation: ACCuration, variant: Variant): ACCurationResult {
     totalPool: spec.totalPool,
     items,
     bestMatchId: bestMatch.id,
-    bestMatchCoWinners: coWinners,
     altCards,
     appliedConditions: spec.conditions,
+    appliedTraits: spec.traits,
     insight,
     generatedAt: (curation.completedAt ?? curation.created).slice(0, 10),
   }
