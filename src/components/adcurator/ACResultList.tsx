@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Search, X, Filter, Info } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Search, X, Info } from 'lucide-react'
 import type { ACCurationResult, ACResultFilters, ACResultItem } from './resultTypes'
-import { AC_PAGE_SIZE, AC_PROMO_FILTER_OPTIONS } from './resultTypes'
-import { filterBadgeCount, filterItems, isFilterActive, pickPromotion, sortByRank } from './resultUtils'
-import { ACResultRow, AC_ROW_GRID } from './ACResultRow'
+import { AC_PAGE_SIZE } from './resultTypes'
+import { filterItems, isFilterActive, pickPromotion, sortByRank } from './resultUtils'
+import { ACResultRow, ACResultTopCard, AC_ROW_GRID } from './ACResultRow'
 import { SpinXSymbol } from '../spinx/SpinXSymbol'
 
 interface ACResultListProps {
@@ -43,7 +43,11 @@ export function ACResultList(props: ACResultListProps) {
   const bestFiltered = useMemo(() => filterItems(best, filters, hasPromotion), [best, filters, hasPromotion])
   const goodFiltered = useMemo(() => filterItems(good, filters, hasPromotion), [good, filters, hasPromotion])
   const active = isFilterActive(filters)
-  const badge = filterBadgeCount(filters)
+  // Top 3 카드: 검색·필터가 하나라도 적용되면 카드 없이 목록만 (화면정의서 6.3)
+  const TOP_CARD_COUNT = 3
+  const showTopCards = !active && best.length > 0
+  const topItems = showTopCards ? best.slice(0, TOP_CARD_COUNT) : []
+  const bestList = showTopCards ? bestFiltered.slice(TOP_CARD_COUNT) : bestFiltered
 
 
   return (
@@ -56,29 +60,38 @@ export function ACResultList(props: ACResultListProps) {
         </h3>
         <div className="flex items-center gap-2">
           <SearchBox value={filters.search} onChange={search => onFiltersChange({ ...filters, search })} />
-          {/* 필터는 프로모션 하나뿐이라, 프로모션 미포함 큐레이션에서는 버튼 자체를 숨김 */}
-          {curation.promotionIncluded && (
-            <FilterMenu
-              filters={filters}
-              badge={badge}
-              onChange={onFiltersChange}
-            />
-          )}
         </div>
       </div>
 
       {/* 설명 + 안내 줄 (6.4): 설명과 SpinX 정리 안내를 한 문장으로, 오른쪽에 생성 시점 기준 */}
       <InfoLine generatedAt={result.generatedAt} promotionIncluded={curation.promotionIncluded} />
 
-      {/* Best Fit 행 */}
-      <div className="mt-3">
-        <ColumnHeader ids={bestFiltered.map(i => i.id)} pickedSet={pickedSet} pickFull={pickFull} onPickMany={onPickMany} />
+      {/* Top 3 카드: 검색·필터가 없을 때만. 카드로 보인 상품은 아래 목록에서 뺌 */}
+      {showTopCards && (
+        <div className="mt-3 grid grid-cols-3 gap-4" aria-label="Best Fit Top 3">
+          {topItems.map(item => (
+            <ACResultTopCard
+              key={item.id}
+              item={item}
+              hasPromotion={hasPromotion(item)}
+              onOpenProduct={onOpenProduct}
+              picked={pickedSet.has(item.id)}
+              pickDisabled={pickFull}
+              onTogglePick={onTogglePick}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Best Fit 행 (Top 3 카드가 있으면 4위부터). 전체 담기는 목록 행만 대상 */}
+      <div className={showTopCards ? 'mt-6' : 'mt-3'}>
+        <ColumnHeader ids={bestList.map(i => i.id)} pickedSet={pickedSet} pickFull={pickFull} onPickMany={onPickMany} guide="SpinX가 이 캠페인에 맞춰 먼저 볼 이유를 설명해 드려요" />
         {bestFiltered.length === 0 ? (
           <div className="py-10 border-t border-[hsl(var(--border))] text-center text-[13px] text-[hsl(var(--muted-foreground))]">
             조건에 맞는 매체·상품이 없습니다.
           </div>
         ) : (
-          bestFiltered.slice(0, bestShown).map(item => (
+          bestList.slice(0, bestShown).map(item => (
             <ACResultRow
               key={item.id}
               item={item}
@@ -90,7 +103,7 @@ export function ACResultList(props: ACResultListProps) {
             />
           ))
         )}
-        <MoreButton shown={bestShown} total={bestFiltered.length} onMore={() => onBestShownChange(bestShown + AC_PAGE_SIZE)} />
+        <MoreButton shown={bestShown} total={bestList.length} onMore={() => onBestShownChange(bestShown + AC_PAGE_SIZE)} />
       </div>
 
       {/* 이런 선택지도 있어요 (Good Fit, 접이식) */}
@@ -118,7 +131,7 @@ export function ACResultList(props: ACResultListProps) {
           </button>
           {goodOpen && (
             <div className="mt-3">
-              <ColumnHeader ids={goodFiltered.map(i => i.id)} pickedSet={pickedSet} pickFull={pickFull} onPickMany={onPickMany} />
+              <ColumnHeader ids={goodFiltered.map(i => i.id)} pickedSet={pickedSet} pickFull={pickFull} onPickMany={onPickMany} guide="SpinX가 이 캠페인에 맞춰 함께 볼 이유를 설명해 드려요" />
               {goodFiltered.length === 0 ? (
                 <div className="py-8 border-t border-[hsl(var(--border))] text-center text-[13px] text-[hsl(var(--muted-foreground))]">조건에 맞는 매체·상품이 없습니다.</div>
               ) : (
@@ -149,23 +162,25 @@ interface ColumnHeaderProps {
   pickedSet: Set<string>
   pickFull: boolean
   onPickMany: (ids: string[], pick: boolean) => void
+  /** 이유 열 자리의 SpinX 안내 (라벨 없이 안내만) */
+  guide: string
 }
 
 /** 열 헤더: ACResultRow와 같은 그리드 (순위 | 매체·상품 | 선별 이유 | 담기). Best Fit·Good Fit 구역 공통 */
-function ColumnHeader({ ids, pickedSet, pickFull, onPickMany }: ColumnHeaderProps) {
+function ColumnHeader({ ids, pickedSet, pickFull, onPickMany, guide }: ColumnHeaderProps) {
   // 하나라도 안 담겼으면 `전체 담기`, 모두 담겼으면 `전체 빼기`. 상한에 차서 더 담을 수 없으면 비활성
   const allPicked = ids.length > 0 && ids.every(id => pickedSet.has(id))
   const blocked = !allPicked && pickFull
   return (
     // 색·굵기: Reach Caster 결과 테이블 헤더(ScenarioComparisonResult)와 동일 (muted/0.3 배경, 12px semibold muted)
-    <div className={`${AC_ROW_GRID} py-2.5 border-t border-[hsl(var(--border))] bg-[hsl(var(--muted)/0.3)] text-[12px] font-semibold text-[hsl(var(--muted-foreground))]`}>
+    <div className={`${AC_ROW_GRID} py-3 border-t border-[hsl(var(--border))] bg-[hsl(var(--muted))] text-[12px] font-medium text-[hsl(var(--foreground))]`}>
       <div className="pl-2">순위</div>
       <div>매체·상품</div>
       <div className="flex items-center gap-2 min-w-0">
-        <span>선별 이유</span>
-        <span className="flex items-center gap-1 font-normal">
+        {/* 열 헤더 색은 Reach Caster 결과 상세 테이블 헤더와 같음(muted 배경, 본문 색 12px medium) */}
+        <span className="flex items-center gap-1">
           <SpinXSymbol size={12} motion="idle" title="" className="rotate-45 shrink-0" />
-          SpinX가 선별 이유를 작성했어요
+          {guide}
         </span>
       </div>
       <div className="flex justify-end pr-2">
@@ -236,65 +251,6 @@ function SearchBox({ value, onChange }: { value: string; onChange: (v: string) =
   )
 }
 
-interface FilterMenuProps {
-  filters: ACResultFilters
-  badge: number
-  onChange: (f: ACResultFilters) => void
-}
-
-/** 필터 (6.7): 매체 프로모션 포함·미포함 (프로모션 포함 큐레이션에서만 노출). 레디셋 메인 필터 UI와 동일 구성 */
-function FilterMenu({ filters, badge, onChange }: FilterMenuProps) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false) }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('mousedown', onDown)
-    window.addEventListener('keydown', onKey)
-    return () => { document.removeEventListener('mousedown', onDown); window.removeEventListener('keydown', onKey) }
-  }, [open])
-
-  return (
-    <div className="relative" ref={ref}>
-      <button
-        type="button"
-        onClick={() => setOpen(v => !v)}
-        className={`btn btn-ghost btn-md flex items-center gap-1.5 px-3 border border-[hsl(var(--border))] ${badge > 0 ? 'bg-[hsl(var(--primary)/0.1)]' : 'bg-transparent'}`}
-      >
-        <Filter size={16} />
-        <span>필터</span>
-        {badge > 0 && (
-          <span className="px-1.5 py-0.5 rounded-[10px] text-[10px] font-semibold bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]">{badge}</span>
-        )}
-      </button>
-      {open && (
-        <div className="dropdown custom-scrollbar absolute top-full right-0 mt-1 w-[300px] max-h-[450px] overflow-y-auto z-[1000] p-3">
-          <div className="mb-4">
-            <div className="text-xs font-medium mb-2">매체 프로모션</div>
-            <div className="flex flex-col gap-1.5">
-              {AC_PROMO_FILTER_OPTIONS.map(opt => (
-                <label key={opt.value} className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    className="checkbox-custom"
-                    checked={filters.promo.includes(opt.value)}
-                    onChange={e => onChange({ ...filters, promo: e.target.checked ? [...filters.promo, opt.value] : filters.promo.filter(v => v !== opt.value) })}
-                  />
-                  <span className="text-[13px]">{opt.label}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-          <button type="button" onClick={() => onChange({ ...filters, promo: [] })} className="btn btn-ghost btn-sm w-full mt-2">
-            필터 초기화
-          </button>
-        </div>
-      )}
-    </div>
-  )
-}
-
 /** 안내 줄 (6.4): 좌 SpinX 정리 / 우 생성 시점 기준 + Info 툴팁 */
 function InfoLine({ generatedAt, promotionIncluded }: { generatedAt: string; promotionIncluded: boolean }) {
   const [tipOpen, setTipOpen] = useState(false)
@@ -319,7 +275,7 @@ function InfoLine({ generatedAt, promotionIncluded }: { generatedAt: string; pro
           <Info size={13} />
         </button>
         {tipOpen && (
-          <span role="tooltip" className="absolute top-full right-0 mt-2 w-[300px] bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-lg p-3 shadow-[0_10px_15px_-3px_rgb(0_0_0/0.1)] z-[100] text-[12px] leading-[1.6] text-[hsl(var(--muted-foreground))]">
+          <span role="tooltip" className="absolute top-full right-0 mt-2 w-[300px] bg-[hsl(var(--card))] border border-[hsl(var(--border))] rounded-lg p-3 shadow-lg z-[100] text-[12px] leading-[1.6] text-[hsl(var(--muted-foreground))]">
             {tip}
           </span>
         )}

@@ -8,17 +8,6 @@ export const CONDITION_BY_ID: Record<string, ACConditionDef> =
 export const TRAIT_LABEL_BY_ID: Record<string, string> =
   Object.fromEntries(AC_TRAIT_CATALOG.map(t => [t.id, t.label]))
 
-/**
- * 특성 기준 안내 문장 (정의서 4.4). 이름은 최대 2개, 그 이상은 "외 N개".
- * traits는 카탈로그 순서로 들어온다고 가정
- */
-export function traitSentence(traits: string[]): string {
-  const names = traits.map(id => TRAIT_LABEL_BY_ID[id]).filter(Boolean)
-  const shown = names.slice(0, 2).map(n => `'${n}'`).join(', ')
-  const rest = names.length - 2
-  return `SpinX가 캠페인 설명에서 ${shown}${rest > 0 ? ` 외 ${rest}개` : ''} 특성을 찾았습니다.`
-}
-
 const CATALOG_INDEX: Record<string, number> =
   Object.fromEntries(AC_CONDITION_CATALOG.map((c, i) => [c.id, i]))
 
@@ -56,26 +45,30 @@ export function analyzeContext(text: string, purposes: ACPurpose[]): Omit<ACAnal
 
   add('placement', '카카오톡 비즈보드', /카카오\S*/)
   add('placement', '네이버 메인', /네이버\S*/)
-  add('placement', 'YouTube', /(유튜브|youtube)\S*/)
-  add('placement', 'Instagram', /(인스타|instagram)\S*/)
+  add('placement', '유튜브', /(유튜브|youtube)\S*/)
+  add('placement', '인스타그램', /(인스타|instagram)\S*/)
+  add('placement', '페이스북', /(페이스북|facebook)\S*/)
+  add('placement', '틱톡', /(틱톡|tiktok)\S*/)
   add('format', '동영상', /(동영상|영상|숏폼|쇼츠)\S*/)
   add('format', '이미지', /(이미지|배너)\S*/)
   add('buy', '보장형', /보장형\S*/)
   add('buy', '성과형', /성과형\S*/)
   add('device', '모바일', /모바일\S*/)
   add('video', '숏폼 세로형', /(숏폼|쇼츠)\S*/)
+  add('objective', '앱 설치', /앱\s*설치\S*/)
+  add('objective', '리드', /리드\S*/)
+  add('objective', '링크 클릭', /링크\s*클릭\S*/)
+  add('objective', '동영상 조회', /(동영상|영상)\s*조회\S*/)
+  add('objective', '도달', /도달\S*/)
 
   // 특성: 카탈로그에 정의된 특성으로 매핑된 것만 반영 (정의서 4.4). 카탈로그 순서 유지
   const traits = AC_TRAIT_CATALOG.filter(d => d.pattern.test(text)).map(d => d.id)
 
-  // 예산: 단일 금액이면 채우고, 범위면 후보만 제공
-  const candidates: Record<string, string[]> = {}
+  // 예산: 금액이 하나로 정해졌을 때만 채움. 범위(예: "2~3천만 원")면 예산 행을 넣지 않음 (정의서 4.2)
   const toAmount = (n: string, unit: string) => String(Number(n.replace(/,/g, '')) * (unit === '천만' ? 1000 : 1))
   const range = text.match(/(\d[\d,]*)\s*[~\-]\s*(\d[\d,]*)\s*(천만|만)\s*원?/)
   const single = text.match(/(\d[\d,]*)\s*(천만|만)\s*원?/)
-  let rangePhrase = ''
-  if (range) { candidates.budget = [toAmount(range[1], range[3]), toAmount(range[2], range[3])]; rangePhrase = range[0] }
-  else if (single) hits.push({ id: 'budget', value: toAmount(single[1], single[2]), phrase: single[0] })
+  if (!range && single) hits.push({ id: 'budget', value: toAmount(single[1], single[2]), phrase: single[0] })
 
   // 조건별로 모음
   const grouped: Record<string, Hit[]> = {}
@@ -97,13 +90,7 @@ export function analyzeContext(text: string, purposes: ACPurpose[]): Omit<ACAnal
     .find(p => !purposes.includes(p) && new RegExp(`${PURPOSE_WORDS[p]}\\s*목적`).test(text))
   if (conflict) notes.push({ phrase: `${PURPOSE_LABELS[conflict]} 목적`, reason: '기본 정보에서 설정한 값이 우선 적용됩니다' })
 
-  // 값이 확실하지 않은 기준은 빈 값 행으로 매핑하고 후보를 함께 보여 줌
-  if (rangePhrase && !items.some(i => i.id === 'budget')) {
-    items.push({ id: 'budget', values: [], reason: `'${rangePhrase}' 표현에서 찾았지만 금액이 하나로 정해지지 않았습니다` })
-    items.sort((a, b) => byCatalogOrder(a.id, b.id))
-  }
-
-  return { fills: items, candidates, notes, traits }
+  return { fills: items, notes, traits }
 }
 
 /**

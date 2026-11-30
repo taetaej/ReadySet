@@ -262,8 +262,6 @@ export function DatasetResult() {
 
         {/* 하단: Extracted Data 테이블 */}
         <ExtractedTable />
-
-        {/* Ad Curator 연계 CTA 존 (Admin·Marketer만) */}
       </div>
 
       {/* 상세 모달 (돋보기) */}

@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ACProductName } from './ACProductName'
 import { RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer } from 'recharts'
 import { ExternalLink } from 'lucide-react'
-import type { ACAttributeKey, ACCurationResult, ACProductAttributes, ACResultItem } from './resultTypes'
+import type { ACAttributeKey, ACCurationResult, ACProductAttributes, ACPromotion, ACResultItem } from './resultTypes'
 import { AC_ATTRIBUTE_ROWS } from './resultTypes'
-import { overlapDays, pickPromotion } from './resultUtils'
+import { pickPromotion } from './resultUtils'
 
 interface ACProductDialogProps {
   result: ACCurationResult
@@ -15,21 +15,16 @@ interface ACProductDialogProps {
 }
 
 /** 속성 표시 값 (6.10.2). 값이 없으면 null → 행 숨김 */
-function attributeValue(key: ACAttributeKey | 'buyBilling', a: ACProductAttributes): string | null {
+function attributeValue(key: ACAttributeKey, a: ACProductAttributes): string | null {
   switch (key) {
-    case 'buyBilling': {
-      const parts = [a.buyType, a.billing].filter(Boolean)
-      return parts.length ? parts.join(' · ') : null
-    }
-    case 'formats':
-      if (!a.formats?.length) return null
-      return a.formats.join(' · ') + (a.videoSpec && a.formats.includes('동영상') ? ` (${a.videoSpec})` : '')
-    case 'targeting': return a.targeting?.length ? a.targeting.join(' · ') : null
-    case 'recommendedTarget': return a.recommendedTarget ?? null
-    case 'devices': return a.devices?.length ? a.devices.join(' · ') : null
     case 'guarantee': return a.buyType === '보장형' && a.guarantee ? a.guarantee : null
+    case 'videoFormat': return a.formats?.includes('동영상') && a.videoFormat ? a.videoFormat : null
     case 'minBudgetManwon': return a.minBudgetManwon !== undefined ? `${a.minBudgetManwon.toLocaleString('ko-KR')}만 원` : null
-    default: return null
+    default: {
+      const v = a[key]
+      if (Array.isArray(v)) return v.length ? v.join(' · ') : null
+      return typeof v === 'string' && v ? v : null
+    }
   }
 }
 
@@ -92,14 +87,14 @@ export function ACProductDialog({ result, item, focus, onClose }: ACProductDialo
         <div className="dialog-header">
           <span className="text-[12.5px] text-[hsl(var(--muted-foreground))]">{item.mediaName}</span>
           <h3 id="ac-product-title" className="dialog-title"><ACProductName name={item.productName} /></h3>
-          {/* 설명 아래 여백: 본문(레이더·상세)과 헤더를 구분 */}
-          <p className="dialog-description mb-4">{item.detail}</p>
+          {/* 상품 상세 설명 (6.10): 없으면 줄을 숨김. 설명 아래 여백으로 본문(레이더·상세)과 헤더를 구분 */}
+          {item.detail ? <p className="dialog-description mb-4">{item.detail}</p> : <div className="mb-4" />}
         </div>
 
         {/* 본문 (스크롤) */}
         <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1 flex flex-col gap-6">
           {isBest ? (
-            <div className="grid grid-cols-2 gap-8 items-start">
+            <div className="grid grid-cols-2 gap-8 items-center">
               <div className="min-w-0">
                 <div className="flex items-center justify-center gap-4 text-[11.5px] text-[hsl(var(--muted-foreground))] mb-1">
                   <span className="inline-flex items-center gap-1.5">
@@ -147,8 +142,8 @@ export function ACProductDialog({ result, item, focus, onClose }: ACProductDialo
 
           {promotion && (
             <div ref={promoRef} className="mt-2 pt-7 pb-6 border-t border-[hsl(var(--border))]">
-              <div className="text-[13px] font-semibold text-[hsl(var(--foreground))] mb-3">프로모션</div>
-              {/* 이름 + 원문 링크 / 기간 + 이번 캠페인 적용 일수 */}
+              <div className="text-[13px] font-semibold text-[hsl(var(--foreground))] mb-3">매체 프로모션</div>
+              {/* 이름 + 원문 링크 / 프로모션 기간 */}
               <div className="flex items-baseline justify-between gap-4">
                 <span className="text-[15px] font-semibold text-[hsl(var(--foreground))]">{promotion.name}</span>
                 <a href={promotion.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[12px] text-[hsl(var(--foreground))] underline underline-offset-2 flex-shrink-0">
@@ -156,22 +151,13 @@ export function ACProductDialog({ result, item, focus, onClose }: ACProductDialo
                 </a>
               </div>
               <div className="mt-1 text-[12.5px] text-[hsl(var(--muted-foreground))]">
-                {promotion.startDate} → {promotion.endDate}
-                <span className="mx-1.5">·</span>
-                캠페인 기간 중 {overlapDays(promotion.startDate, promotion.endDate, curation.startDate, curation.endDate)}일 적용
+                {periodLabel(promotion)}
               </div>
-              {/* 혜택·조건·이점: 매체·상품 상세와 같은 `항목명 | 값` 행 */}
+              {/* 혜택·조건: 매체·상품 상세와 같은 `항목명 | 값` 행. 라벨은 한 번, 값은 줄을 바꿔 쌓음 */}
               <div className="mt-3">
-                {[
-                  { label: '혜택', value: promotion.benefit, strong: true },
-                  { label: '조건', value: promotion.condition },
-                  { label: '이점', value: promotion.advantage }
-                ].map(r => (
-                  <div key={r.label} className="grid grid-cols-[88px_minmax(0,1fr)] items-baseline gap-3 py-2.5 border-b border-[hsl(var(--border))] last:border-b-0 text-[13px]">
-                    <span className="text-[hsl(var(--muted-foreground))]">{r.label}</span>
-                    <span className={`text-[hsl(var(--foreground))] leading-[1.55] ${r.strong ? 'font-semibold' : ''}`}>{r.value}</span>
-                  </div>
-                ))}
+                <PromoRow label="혜택" values={promotion.benefits} strong />
+                <PromoRow label="대상·조건" values={promotion.conditions} />
+                <PromoRow label="유의사항" values={promotion.notes} foldAt={PROMO_NOTES_FOLD} />
               </div>
               <p className="m-0 mt-3 text-[11.5px] text-[hsl(var(--muted-foreground))]">
                 생성 시점({result.generatedAt}) 기준입니다. 최신 내용은 MTS 2.0 원문에서 확인해 주세요.
@@ -184,6 +170,52 @@ export function ACProductDialog({ result, item, focus, onClose }: ACProductDialo
         <div className="dialog-footer">
           <button type="button" onClick={onClose} className="btn btn-primary btn-md">확인</button>
         </div>
+      </div>
+    </div>
+  )
+}
+
+/** 유의사항은 3개까지 보이고 나머지는 그 자리에서 펼침 (6.10.3) */
+const PROMO_NOTES_FOLD = 3
+
+/** 기간: 원문 표기와 날짜를 함께. 원문이 이미 날짜 범위면 날짜만 (같은 말 반복 방지) */
+function periodLabel(p: ACPromotion): string {
+  const dates = `${p.startDate} → ${p.endDate}`
+  const isDateRange = /^\d{4}[.-]\d{2}[.-]\d{2}\s*~\s*\d{4}[.-]\d{2}[.-]\d{2}$/.test(p.periodText.trim())
+  return isDateRange ? dates : `${p.periodText} · ${dates}`
+}
+
+interface PromoRowProps {
+  label: string
+  values: string[]
+  /** 값 굵게 (혜택) */
+  strong?: boolean
+  /** 이 개수를 넘으면 `+N개 더 보기`로 접음. 없으면 모두 표시 */
+  foldAt?: number
+}
+
+/** 매체 프로모션 행: 라벨 한 번 + 값 세로 나열. 값이 없으면 행 없음 */
+function PromoRow({ label, values, strong, foldAt }: PromoRowProps) {
+  const [open, setOpen] = useState(false)
+  if (values.length === 0) return null
+  const folded = foldAt !== undefined && !open && values.length > foldAt
+  const shown = folded ? values.slice(0, foldAt) : values
+  return (
+    <div className="grid grid-cols-[88px_minmax(0,1fr)] items-baseline gap-3 py-2.5 border-b border-[hsl(var(--border))] last:border-b-0 text-[13px]">
+      <span className="text-[hsl(var(--muted-foreground))]">{label}</span>
+      <div className="flex flex-col gap-1 min-w-0">
+        {shown.map((v, i) => (
+          <span key={i} className={`text-[hsl(var(--foreground))] leading-[1.55] break-words ${strong ? 'font-semibold' : ''}`}>{v}</span>
+        ))}
+        {folded && (
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="self-start p-0 bg-transparent border-none cursor-pointer text-[12.5px] text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] transition-colors duration-200"
+          >
+            +{values.length - foldAt!}개 더 보기
+          </button>
+        )}
       </div>
     </div>
   )
