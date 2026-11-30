@@ -1,115 +1,238 @@
-// WithSetHome.tsx — /withset
-// 첫 화면에 바로 보이는 것: 질문을 담은 오브 + 입력창 (스크롤 없이)
-// 그 아래: 인사이트 맵(필터 포함, 꽉) → 분석 리포트 · 매체 소식 위젯(각각 최신순)
-// 리포트 위젯에 손을 올리면 맵에서 그 리포트가 밝아진다
-
-import { useState } from 'react'
+// WithSetHome.tsx — /withset. SpinX가 먼저 챙기는 브리핑.
+// 개인 영역(지켜보기로 지정한 것만): 인사 · 브리핑 문장 · 입력창 · 확인 요청 · 오늘 살펴볼 것 · 맡겨 둔 일
+// WithSet 전체 영역(audienceLevel만 적용): 인사이트 맵 · 새 분석 리포트 · 매체 소식
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowRight } from 'lucide-react'
+import { ArrowUp } from 'lucide-react'
 import { WithSetLayout } from './WithSetLayout'
-import { QuestionOrb } from './WithSetSpinX'
 import { InsightMap } from './InsightMap'
+import { BriefChart } from './BriefCharts'
+import { SpinXOrb } from '../spinx/SpinXOrb'
 import { useViewer } from './useViewer'
-import { visibleReports, visibleNews, findingLinks, fmtMD } from './withsetData'
-import { SCENES } from './scenes'
 import { createSession } from './withsetSessions'
-
+import { visibleReports, visibleNews, fmtMD } from './withsetData'
+import { buildBriefing, campaignRequest, mapScenarioIds, countNewLinks, isNewLink, todayIds, briefedSourceIds, BRIEF_AT, type BriefCard } from './briefing'
+const CAMPAIGN_CHIP = { label: '캠페인 지켜보기 맡기기', ask: '캠페인 지켜봐줘: ' }
 export function WithSetHome() {
   const [viewer] = useViewer()
   const navigate = useNavigate()
-    const [hl, setHl] = useState<string | null>(null)
-  const reports = [...visibleReports(viewer)].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
-  const news = [...visibleNews(viewer)].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
-  const links = findingLinks(viewer)
-  const scenarioCount = (id: string) => new Set(links.filter(l => reports.find(r => r.id === id)?.findings.some(f => f.id === l.sourceId)).map(l => l.scenarioId)).size
-
+  const brief = useMemo(() => buildBriefing(viewer), [viewer])
+  const request = useMemo(() => campaignRequest(viewer), [viewer])
+  const [later, setLater] = useState<Set<string>>(new Set())
+  const [flash, setFlash] = useState<string | null>(null)
+  const [toast, setToast] = useState('')
+  const [input, setInput] = useState('')
+  const [picked, setPicked] = useState<string | null>(null)
+  const [dismissed, setDismissed] = useState(false)
+  const [scope, setScope] = useState<'mine' | 'all'>('mine')
+  const ref = useRef<HTMLTextAreaElement>(null)
+  const timers = useRef<number[]>([])
+  const cards = brief.cards.filter(c => !later.has(c.id))
+  const reduce = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  useEffect(() => {
+    const focus = () => ref.current?.focus()
+    window.addEventListener('withset:focus', focus)
+    return () => { window.removeEventListener('withset:focus', focus); timers.current.forEach(clearTimeout) }
+  }, [])
+  const say = (msg: string) => {
+    setToast(msg)
+    timers.current.push(window.setTimeout(() => setToast(''), 2600))
+  }
+  const go = (id?: string) => {
+    const el = id ? document.getElementById(id) : null
+    if (!el) { say('이미 나중으로 미뤘어요'); return }
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' })
+    setFlash(id!)
+    timers.current.push(window.setTimeout(() => setFlash(f => (f === id ? null : f)), 1600))
+  }
+  const start = (q: string, from = 'home') => {
+    const question = q.trim()
+    if (!question) { ref.current?.focus(); return }
+    const id = createSession(question, viewer, { type: 'home', id: from, label: '홈 브리핑', path: '/withset' })
+    navigate(`/withset/chat/${id}`, { state: { fresh: true } })
+  }
+  const fill = (q: string) => { setInput(q); ref.current?.focus() }
+  const chips = [...cards.slice(0, 2).map(c => ({ label: c.chip, ask: c.ask })), CAMPAIGN_CHIP]
+  // 소식 · 리포트 (WithSet 전체)
+  const reports = [...visibleReports(viewer)].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 3)
+  const news = [...visibleNews(viewer)].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, 3)
+  const briefed = useMemo(() => briefedSourceIds(brief), [brief])
+  const mapIds = useMemo(() => mapScenarioIds(viewer, scope), [viewer, scope])
+  const mapToday = useMemo(() => todayIds(brief), [brief])
+  const newLinks = useMemo(() => countNewLinks(viewer, scope), [viewer, scope])
+  const stories = cards.slice(0, 2).map(c => c.story)
   return (
     <WithSetLayout title="WithSet - ReadySet">
-      <div className="gd-home3">
-        <section className="gd-home3-ask" aria-label="SpinX에게 질문">
-          <QuestionOrb viewer={viewer} size={440} />
+      <div className="gd-b">
+        {/* 1. 인사 · 브리핑 · 입력 */}
+        <section className="gd-b-hello" aria-labelledby="gd-b-hi">
+          <div className="gd-b-who">
+            <SpinXOrb size={18} motion="idle" title="" />
+            <span><b>SpinX</b> · {brief.summary} · <span className="gd-num">{BRIEF_AT}</span></span>
+          </div>
+          <h1 id="gd-b-hi" className="gd-b-h1">{brief.hello}</h1>
+          <p className="gd-b-story">
+            {stories.map((s, i) => (
+              <span key={s.ref}>
+                {i > 0 && ' '}{s.before}
+                <button type="button" className="gd-b-ref" onClick={() => go(cards[i].id)}>{s.ref}</button>
+                {s.after}
+              </span>
+            ))}
+            {brief.hasRest && <>{stories.length > 0 && ' '}<span className="gd-b-rest">나머지 시나리오와 캠페인은 평소와 같아요.</span></>}
+            {!stories.length && !brief.hasRest && <span className="gd-b-rest">오늘은 따로 챙길 게 없어요.</span>}
+          </p>
+          <div className="gd-b-ask">
+            <form className="gd-b-composer" onSubmit={e => { e.preventDefault(); start(input) }}>
+              <label htmlFor="gd-b-input" className="gd-sr">SpinX에게 요청</label>
+              <textarea id="gd-b-input" ref={ref} rows={2} value={input} placeholder="SpinX에게 무엇이든 맡겨 주세요"
+                onChange={e => setInput(e.target.value)}
+                onKeyDown={e => { if (e.nativeEvent.isComposing) return; if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); start(input) } }} />
+              <div className="gd-b-composer-row">
+                <div className="gd-b-opts">
+                  <button type="button" className="gd-b-pill" onClick={() => navigate('/withset/tasks')}>지켜보는 시나리오 {brief.watchingScenarios}개</button>
+                  <button type="button" className="gd-b-pill" onClick={() => say('리포트와 파일 첨부는 곧 열려요')}>＋ 리포트 · 파일</button>
+                </div>
+                <button type="submit" className="gd-send" aria-label="보내기" disabled={!input.trim()}><ArrowUp size={16} strokeWidth={2.2} /></button>
+              </div>
+            </form>
+            <div className="gd-b-chips" aria-label="추천 요청">
+              {chips.map(c => <button key={c.label} type="button" onClick={() => fill(c.ask)}>{c.label}</button>)}
+            </div>
+          </div>
         </section>
-
-        {/* WithSet이 하는 일 — 캠페인 하나(갤럭시 2027 추석)로 이어지는 세 장면. 누르면 그 질문으로 대화 시작 */}
-        <section className="gd-scenes" aria-labelledby="gd-scenes-h">
-          <header className="gd-sec">
-            <h2 id="gd-scenes-h" className="gd-sec-t">WithSet이 하는 일</h2>
-            <p className="gd-sec-d">갤럭시 2027 추석 프로모션 하나로, 진단부터 제안, 집행 후 비교까지 이어서 해볼 수 있어요.</p>
-          </header>
-          <ol className="gd-scenes-row">
-            {SCENES.map(sc => (
-              <li key={sc.no}>
-                <button type="button" className="gd-scene" onClick={() => navigate(`/withset/chat/${createSession(sc.question, viewer)}`, { state: { fresh: true } })}>
-                  <span className="gd-scene-k"><span className="gd-scene-no">{sc.no}</span>{sc.phase}</span>
-                  <span className="gd-scene-t">{sc.title}</span>
-                  <span className="gd-scene-q">“{sc.question}”</span>
-                  <span className="gd-scene-v">{sc.value}</span>
-                  <span className="gd-scene-u">{sc.uses.join(' · ')}<ArrowRight size={12} className="gd-arrow" aria-hidden /></span>
-                </button>
+        {/* 2. SpinX가 답을 기다리는 것 — 한 건 */}
+        {request && !dismissed && (
+          <section className="gd-b-confirm" aria-labelledby="gd-b-link-h">
+            <div className="gd-b-confirm-top">
+              <SpinXOrb size={14} motion="static" title="" />
+              <h3 id="gd-b-link-h">‘{request.query}’로 요청하신 캠페인, 어느 쪽인가요?</h3>
+              <span className="gd-b-meta">{request.advertiser} 광고계정에서 {request.candidates.length}건 찾음</span>
+            </div>
+            <div className="gd-b-cands">
+              {request.candidates.map(c => {
+                const done = picked === c.id
+                return (
+                  <button key={c.id} type="button" className={`gd-b-cand ${done ? 'is-done' : ''}`} aria-disabled={!!picked && !done}
+                    onClick={() => { if (!picked) setPicked(c.id) }}>
+                    <span><b>{c.name}</b><small>{c.media} · {fmtMD(c.start)}~ · {c.spend}억</small></span>
+                    <span className="gd-b-pick">{done ? '지켜보는 중' : '이거예요'}</span>
+                  </button>
+                )
+              })}
+              {!picked && <button type="button" className="gd-b-btn is-ghost" onClick={() => { setDismissed(true); say('알겠어요. 캠페인 이름을 다시 알려 주세요') }}>둘 다 아니에요</button>}
+            </div>
+            {picked && <p className="gd-b-ok" role="status">지켜보기 시작했어요. 매주 월요일 예측 회고에 넣을게요.</p>}
+          </section>
+        )}
+        {/* 3. 오늘 살펴볼 것 */}
+        <section aria-labelledby="gd-b-today">
+          <div className="gd-b-head">
+            <h2 id="gd-b-today">오늘 살펴볼 것<span className="gd-b-count gd-num">{cards.length}</span></h2>
+          </div>
+          {cards.length > 0 ? (
+            <div className="gd-b-cards">
+              {cards.map(c => <Card key={c.id} c={c} flash={flash === c.id}
+                onLater={() => { setLater(s => new Set(s).add(c.id)); say('내일 아침에 다시 보여드릴게요') }}
+                onRun={() => start(c.ask, c.id)} />)}
+            </div>
+          ) : <p className="gd-b-empty">오늘 살펴볼 것을 모두 확인했어요.</p>}
+          <div className="gd-b-quiet">
+            <span>{brief.restLine || '지켜보는 대상이 모두 위 카드에 있어요'}</span>
+            <button type="button" className="gd-b-link" onClick={() => navigate('/withset/tasks')}>지켜보는 목록 →</button>
+          </div>
+        </section>
+        {/* 4. 맡겨 둔 일 */}
+        <section aria-labelledby="gd-b-tasks-h">
+          <div className="gd-b-head">
+            <h2 id="gd-b-tasks-h">맡겨 둔 일</h2>
+            <button type="button" className="gd-b-link" onClick={() => navigate('/withset/tasks')}>관리 →</button>
+          </div>
+          <ol className="gd-b-tasks">
+            {brief.tasks.map(t => (
+              <li key={t.id}>
+                <time className="gd-num">{t.at}</time>
+                <div><span className="gd-b-task-t">{t.name}</span><span className="gd-b-task-s">{t.cond}</span></div>
+                {t.state === 'wait' || !t.cardId
+                  ? <span className={`gd-b-res ${t.state === 'wait' ? 'is-wait' : ''}`}>{t.result}</span>
+                  : <button type="button" className="gd-b-res" onClick={() => go(t.cardId)}>{t.result}</button>}
               </li>
             ))}
           </ol>
         </section>
-
-        <section className="gd-home3-map" aria-labelledby="gd-map-h">
-          <header className="gd-sec">
-            <h2 id="gd-map-h" className="gd-sec-t">인사이트 맵</h2>
-            <p className="gd-sec-d">분석 리포트의 발견이 내 시나리오 어디에 닿는지 보여줘요. 점에 마우스를 올려보세요.</p>
-          </header>
-          <InsightMap viewer={viewer} highlight={hl} />
+        {/* 5. WithSet 전체 */}
+        <div className="gd-b-zone" role="separator">WithSet 전체</div>
+        <section aria-labelledby="gd-b-map-h" className="gd-b-mapsec">
+          <div className="gd-b-head">
+            <h2 id="gd-b-map-h">인사이트 맵</h2>
+            <button type="button" className="gd-b-link" onClick={() => navigate('/withset/library')}>라이브러리에서 크게 보기 →</button>
+          </div>
+          <div className="gd-b-imap">
+            <div className="gd-b-imap-top">
+              <p>리포트 · 발견 · 시나리오가 이어진 모습이에요 · 이번 주 새 연결 <b className="gd-num">{newLinks}</b></p>
+              <div className="gd-b-tabs" role="group" aria-label="맵 범위">
+                <button type="button" aria-pressed={scope === 'mine'} onClick={() => setScope('mine')}>내 시나리오</button>
+                <button type="button" aria-pressed={scope === 'all'} onClick={() => setScope('all')}>전체</button>
+              </div>
+            </div>
+            <InsightMap variant="home" viewer={viewer} scenarioIds={mapIds} isNewLink={isNewLink} todayIds={mapToday} />
+          </div>
         </section>
-
-        {/* 라이브러리 — 최신 5개씩. 카드·탭 없이 한 줄 목록 */}
-        <div className="gd-wl-grid">
-          <section aria-labelledby="gd-rep-h">
-            <header className="gd-sec gd-wl-head">
-              <div className="gd-sec-row">
-                <h2 id="gd-rep-h" className="gd-sec-t">분석 리포트</h2>
-                <button type="button" className="gd-float-more" onClick={() => navigate('/withset/library')}>전체 {reports.length}<ArrowRight size={12} className="gd-arrow" aria-hidden /></button>
-              </div>
-              <p className="gd-sec-d">CJ메조미디어가 실제 집행 데이터로 분석한 리포트예요. SpinX가 답할 때 근거로 써요.</p>
-            </header>
-            <ul className="gd-wl">
-              {reports.slice(0, 5).map(r => {
-                const sc = scenarioCount(r.id)
-                return (
-                  <li key={r.id}>
-                    <button type="button" className="gd-wl-row"
-                      onMouseEnter={() => setHl(r.id)} onMouseLeave={() => setHl(null)} onFocus={() => setHl(r.id)} onBlur={() => setHl(null)}
-                      onClick={() => navigate(`/withset/library/${r.id}`)}>
-                      <span className="gd-wl-d">{fmtMD(r.publishedAt)}</span>
-                      <span className="gd-wl-t">{r.title}</span>
-                      {r.sample && <span className="gd-sample">예시</span>}
-                      <span className="gd-wl-m">{r.requiresActual ? '실측 연결 후' : sc ? `시나리오 ${sc}` : ''}</span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
-
-          <section aria-labelledby="gd-news-h">
-            <header className="gd-sec gd-wl-head">
-              <div className="gd-sec-row">
-                <h2 id="gd-news-h" className="gd-sec-t">매체 소식</h2>
-                <button type="button" className="gd-float-more" onClick={() => navigate('/withset/library')}>전체 {news.length}<ArrowRight size={12} className="gd-arrow" aria-hidden /></button>
-              </div>
-              <p className="gd-sec-d">매체의 정책·상품 변경 소식이에요. 내 시나리오 기간에 걸리면 SpinX가 함께 알려줘요.</p>
-            </header>
-            <ul className="gd-wl">
-              {news.slice(0, 5).map(n => (
-                <li key={n.id}>
-                  <button type="button" className="gd-wl-row" onClick={() => navigate(`/withset/library/${n.id}`)}>
-                    <span className="gd-wl-d">{fmtMD(n.publishedAt)}</span>
-                    <span className="gd-wl-t">{n.title}</span>
-                    <span className="gd-wl-m">{fmtMD(n.effectiveFrom)}부터</span>
+        <section className={`gd-b-commons ${viewer === 'internal' ? '' : 'is-single'}`} aria-label="WithSet 전체 소식">
+          <div>
+            <div className="gd-b-head"><h2>새 분석 리포트</h2><button type="button" className="gd-b-link" onClick={() => navigate('/withset/library')}>라이브러리 →</button></div>
+            <ul className="gd-b-feed">
+              {reports.map(r => (
+                <li key={r.id}>
+                  <button type="button" onClick={() => navigate(`/withset/library/${r.id}`)}>
+                    <time className="gd-num">{fmtMD(r.publishedAt)}</time>
+                    <span className="gd-b-ft">{r.title}{r.sample && <span className="gd-sample">예시</span>}</span>
+                    {briefed.has(r.id) ? <span className="gd-b-flag is-in">브리핑에 있음</span> : r.audienceLevel === 'internal' && <span className="gd-b-flag">임직원</span>}
+                    <span className="gd-b-fm">발견 {r.findings.length}건</span>
                   </button>
                 </li>
               ))}
             </ul>
-          </section>
-        </div>
+          </div>
+          {viewer === 'internal' && (
+            <div>
+              <div className="gd-b-head"><h2>매체 소식</h2><button type="button" className="gd-b-link" onClick={() => navigate('/withset/library')}>전체 →</button></div>
+              <ul className="gd-b-feed">
+                {news.map(n => (
+                  <li key={n.id}>
+                    <button type="button" onClick={() => navigate(`/withset/library/${n.id}`)}>
+                      <time className="gd-num">{fmtMD(n.publishedAt)}</time>
+                      <span className="gd-b-ft">{n.title}</span>
+                      {briefed.has(n.id) && <span className="gd-b-flag is-in">브리핑에 있음</span>}
+                      <span className="gd-b-fm">{n.effectiveTo ? `${fmtMD(n.effectiveFrom)} ~ ${fmtMD(n.effectiveTo)}` : `${fmtMD(n.effectiveFrom)}부터`}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+        <p className="gd-b-foot">프로토타입 · 수치와 캠페인명은 예시 데이터예요.</p>
       </div>
+      {toast && <div className="gd-b-toast" role="status">{toast}</div>}
     </WithSetLayout>
+  )
+}
+function Card({ c, flash, onLater, onRun }: { c: BriefCard; flash: boolean; onLater: () => void; onRun: () => void }) {
+  return (
+    <article id={c.id} className={`gd-bc ${flash ? 'is-flash' : ''}`}>
+      <div className="gd-bc-k">
+        <span><b>{c.tag}</b>{c.meta}</span>
+        {c.side ? <span className="gd-num">{c.side}</span> : c.flag && <span className="gd-b-flag">{c.flag}</span>}
+      </div>
+      <h3>{c.title}</h3>
+      <BriefChart chart={c.chart} />
+      <p className="gd-bc-sx"><SpinXOrb size={14} motion="static" title="" /><span><strong>SpinX</strong> {c.sx}</span></p>
+      <div className="gd-bc-acts">
+        {c.src && <span className="gd-bc-src gd-num">{c.src}</span>}
+        <button type="button" className="gd-b-btn is-ghost" onClick={onLater}>나중에</button>
+        <button type="button" className="gd-b-btn" onClick={onRun}>{c.actionLabel}</button>
+      </div>
+    </article>
   )
 }

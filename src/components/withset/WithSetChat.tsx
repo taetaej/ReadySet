@@ -5,6 +5,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Lock, Trash2 } from 'lucide-react'
 import { WithSetLayout } from './WithSetLayout'
 import { ChatThread } from './WithSetSpinX'
+import { WithSetHistory } from './WithSetHistory'
 import { useSessions, deleteSession } from './withsetSessions'
 import { answerFor } from './spinxContext'
 import { findFinding, findNews, findScenario, reportOf, fmtMD } from './withsetData'
@@ -44,6 +45,7 @@ export function WithSetChat() {
             {session.origin && session.origin.type !== 'home' && (
               <button type="button" className="gd-origin" onClick={() => navigate(session.origin!.path)}>{session.origin.label}에서 시작<ArrowRight size={12} className="gd-arrow" aria-hidden /></button>
             )}
+            <WithSetHistory currentId={session.id} />
             <button type="button" className="gd-chat-del" aria-label="대화 삭제" title="대화 삭제" onClick={() => { deleteSession(session.id); navigate('/withset') }}><Trash2 size={14} /></button>
           </div>
           <ChatThread key={session.id} session={session} fresh={!!state?.fresh} />

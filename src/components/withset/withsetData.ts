@@ -393,6 +393,8 @@ export const SCENARIOS: Scenario[] = [
     mediaMix: [{ media: '메타', share: 45 }, { media: '구글', share: 40 }, { media: '틱톡', share: 15 }], summary: '예상 설치 21만' },
   { id: 'S-211', slotId: 'SLT042', solution: 'Reach Caster', name: '봄 신상품 런칭 도달 분석', industry: '패션', start: '2027-03-01', end: '2027-03-31', kpi: '도달', budget: 3, budgetChange: 'keep', launch: true,
     mediaMix: [{ media: '메타', share: 55 }, { media: '유튜브', share: 25 }, { media: '틱톡', share: 20 }], summary: '순도달 33.4%' },
+  { id: 'S-212', slotId: 'SLT001', solution: 'BudgetOpt 2.0', name: '갤럭시 Z 연말 배분안', industry: '컴퓨터및정보통신', start: '2026-12-05', end: '2026-12-28', kpi: '클릭', budget: 7, budgetChange: 'increase',
+    mediaMix: [{ media: '메타', share: 45 }, { media: '네이버 GFA', share: 30 }, { media: '유튜브', share: 25 }], summary: '예상 클릭 38만' },
 ]
 
 // ─────────────────────────────────────────────
@@ -401,6 +403,11 @@ export const SCENARIOS: Scenario[] = [
 export const canView = (level: 'public' | 'internal', viewer: Viewer) => !(level === 'internal' && viewer !== 'internal')
 export const visibleReports = (viewer: Viewer) => REPORTS.filter(r => canView(r.audienceLevel, viewer))
 export const visibleNews = (viewer: Viewer) => NEWS.filter(n => canView(n.audienceLevel, viewer))
+/** 외부 사용자(광고주 담당자)가 권한을 가진 광고주 Slot. 프로토타입에서는 삼성전자 하나 */
+export const EXTERNAL_SLOTS = ['SLT001']
+export const slotAllowed = (slotId: string, viewer: Viewer) => viewer === 'internal' || EXTERNAL_SLOTS.includes(slotId)
+/** 권한 있는 광고주의 시나리오만. 외부 사용자는 다른 광고주의 시나리오를 볼 수 없다 */
+export const visibleScenarios = (viewer: Viewer) => SCENARIOS.filter(s => slotAllowed(s.slotId, viewer))
 export const findFinding = (id: string) => FINDINGS.find(f => f.id === id)
 export const findNews = (id: string) => NEWS.find(n => n.id === id)
 export const findScenario = (id: string) => SCENARIOS.find(s => s.id === id)
@@ -478,14 +485,14 @@ export function linkNews(n: MediaNews, s: Scenario): Link | null {
 
 /** 인사이트 맵용 — 발견 ↔ 시나리오만 (매체 소식 제외) */
 export function findingLinks(viewer: Viewer): Link[] {
-  const scenarios = SCENARIOS.filter(isActive)
+  const scenarios = visibleScenarios(viewer).filter(isActive)
   const out: Link[] = []
   visibleReports(viewer).forEach(r => r.findings.forEach(f => scenarios.forEach(s => { const l = linkFinding(f, s); if (l) out.push(l) })))
   return out
 }
 export function newsLinks(viewer: Viewer): Link[] {
   const out: Link[] = []
-  SCENARIOS.filter(isActive).forEach(s => visibleNews(viewer).forEach(n => { const l = linkNews(n, s); if (l) out.push(l) }))
+  visibleScenarios(viewer).filter(isActive).forEach(s => visibleNews(viewer).forEach(n => { const l = linkNews(n, s); if (l) out.push(l) }))
   return out
 }
 export const allLinks = (viewer: Viewer) => [...findingLinks(viewer), ...newsLinks(viewer)]
@@ -710,6 +717,6 @@ export function scope(viewer: Viewer) {
     reports: visibleReports(viewer).length,
     findings: visibleReports(viewer).reduce((n, r) => n + r.findings.length, 0),
     news: visibleNews(viewer).length,
-    scenarios: SCENARIOS.filter(isActive).length,
+    scenarios: visibleScenarios(viewer).filter(isActive).length,
   }
 }

@@ -13,7 +13,7 @@ import { suggestionsFor } from './spinxContext'
 import { useViewer } from './useViewer'
 import type { Report, Finding, MediaNews, FindingMetric } from './withsetTypes'
 import {
-  SCENARIOS, GROUND_SLOTS, isActive, canView, findReport, findNews, findScenario, findSlot,
+  visibleScenarios, GROUND_SLOTS, isActive, canView, findReport, findNews, findScenario, findSlot,
   linksForSource, interpretReport, fmtYMD, fmtMD, HOLIDAYS, themeOf,
 } from './withsetData'
 
@@ -225,7 +225,7 @@ function ReportAside({ report }: { report: Report }) {
         <select className="gd-select" aria-label="해석할 시나리오" value={scenarioId} onChange={e => { setScenarioId(e.target.value); setShown(null) }}>
           <option value="">시나리오 선택</option>
           {GROUND_SLOTS.map(slot => {
-            const list = SCENARIOS.filter(s => s.slotId === slot.id && isActive(s))
+            const list = visibleScenarios(viewer).filter(s => s.slotId === slot.id && isActive(s))
             if (!list.length) return null
             return (
               <optgroup key={slot.id} label={slot.title}>

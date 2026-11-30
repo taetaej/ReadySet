@@ -3,6 +3,15 @@
 import { WithSetLayout } from './WithSetLayout'
 
 const COPY = {
+  tasks: {
+    title: '맡겨 둔 일',
+    lede: '채팅으로 맡긴 정기 작업과, SpinX가 지켜보는 시나리오 · 캠페인을 한곳에서 관리해요.',
+    points: [
+      '지켜보는 시나리오와 캠페인 목록 · 브리핑에서 빼기',
+      '맡긴 일의 조건 변경 · 일시정지 · 종료',
+      '날짜별 실행 결과 기록. 결과는 홈의 오늘 카드로 이어져요',
+    ],
+  },
   flow: {
     title: 'Workflows',
     lede: '캔버스 위에 노드를 놓아, 요청 하나로 솔루션을 엮는 흐름을 만들어요.',
@@ -23,7 +32,7 @@ const COPY = {
   },
 }
 
-export function WithSetSoon({ kind }: { kind: 'flow' | 'tools' }) {
+export function WithSetSoon({ kind }: { kind: 'flow' | 'tools' | 'tasks' }) {
   const c = COPY[kind]
   return (
     <WithSetLayout title={`${c.title} - WithSet`}>

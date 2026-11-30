@@ -15,7 +15,7 @@ import { BOScenarioListPage } from './components/budgetoptimizer/BOScenarioListP
 import { BOCreateScenario } from './components/budgetoptimizer/BOCreateScenario'
 import { BOResult } from './components/budgetoptimizer/BOResult'
 // WithSet — Slot 비종속 독립 공간
-import { WithSetHome, WithSetChat, WithSetLibrary, LibraryDetail, WithSetFlowList, WithSetFlowEditor, WithSetArtifacts, ArtifactDetail, WithSetSkills, SkillDetail, WithSetTools } from './components/withset'
+import { WithSetHome, WithSetChat, WithSetLibrary, LibraryDetail, WithSetFlowList, WithSetFlowEditor, WithSetArtifacts, ArtifactDetail, WithSetSkills, SkillDetail, WithSetTools, WithSetSoon } from './components/withset'
 
 // Ad Curator 컴포넌트
 import { ACCurationListPage } from './components/adcurator/ACCurationListPage'
@@ -63,6 +63,7 @@ function App() {
         <Route path="/withset/flow" element={<WithSetFlowList />} />
         <Route path="/withset/flow/:flowId" element={<WithSetFlowEditor />} />
         <Route path="/withset/tools" element={<WithSetTools />} />
+        <Route path="/withset/tasks" element={<WithSetSoon kind="tasks" />} />
         <Route path="/withset/*" element={<Navigate to="/withset" replace />} />
         {/* 예전 이름(Ground) 주소는 새 주소로 */}
         <Route path="/ground/*" element={<LegacyGround />} />

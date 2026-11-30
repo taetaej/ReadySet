@@ -11,7 +11,7 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowRight, Search, SlidersHorizontal, X } from 'lucide-react'
 import type { Viewer, Link, ThemeId } from './withsetTypes'
 import {
-  SCENARIOS, THEMES, GROUND_SLOTS, isActive, visibleReports, findingLinks, findFinding, findScenario, findSlot, findReport, reportOf, themeOf, fmtMD,
+  visibleScenarios, THEMES, GROUND_SLOTS, isActive, visibleReports, findingLinks, findFinding, findScenario, findSlot, findReport, reportOf, themeOf, fmtMD,
 } from './withsetData'
 
 type Kind = 'report' | 'finding' | 'scenario'
@@ -39,9 +39,9 @@ function seeded(i: number) { const x = Math.sin(i * 12.9898 + 78.233) * 43758.54
 
 type Pos = Map<string, { x: number; y: number }>
 
-function buildGraph(viewer: Viewer, f: MapFilter, pos: Pos) {
+function buildGraph(viewer: Viewer, f: MapFilter, pos: Pos, only?: Set<string>) {
   const reports = visibleReports(viewer).filter(r => (!f.themes.length || f.themes.includes(r.theme)) && (f.sample || !r.sample))
-  const scenarios = SCENARIOS.filter(isActive).filter(s => (f.slot === 'all' || s.slotId === f.slot) && (f.solution === 'all' || s.solution === f.solution))
+  const scenarios = visibleScenarios(viewer).filter(isActive).filter(s => (!only || only.has(s.id)) && (f.slot === 'all' || s.slotId === f.slot) && (f.solution === 'all' || s.solution === f.solution))
   const fIds = new Set(reports.flatMap(r => r.findings.map(x => x.id)))
   const sIds = new Set(scenarios.map(s => s.id))
   const links = findingLinks(viewer).filter(l => fIds.has(l.sourceId) && sIds.has(l.scenarioId))
@@ -163,12 +163,25 @@ function step(nodes: N[], edges: E[], idx: Map<string, number>, alpha: number, c
   })
 }
 
-export function InsightMap({ viewer, highlight }: { viewer: Viewer; highlight?: string | null }) {
+export interface InsightMapProps {
+  viewer: Viewer
+  highlight?: string | null
+  /** home = 홈에 펼친 가벼운 맵 (필터 바 없음, 고정할 때만 패널) */
+  variant?: 'full' | 'home'
+  /** 보여 줄 시나리오. 없으면 권한 안의 진행 중인 시나리오 전부 */
+  scenarioIds?: Set<string>
+  /** 이번 주 새로 이어진 연결 — 그린 선으로 표시 */
+  isNewLink?: (l: Link) => boolean
+  /** 오늘 브리핑에 나온 리포트 · 발견 · 시나리오 — 진하게 */
+  todayIds?: Set<string>
+}
+export function InsightMap({ viewer, highlight, variant = 'full', scenarioIds, isNewLink, todayIds }: InsightMapProps) {
+  const home = variant === 'home'
   const navigate = useNavigate()
   const [filter, setFilter] = useState<MapFilter>(DEFAULT_FILTER)
   const [openFilter, setOpenFilter] = useState(false)
   const pos = useRef<Pos>(new Map())
-  const g = useMemo(() => buildGraph(viewer, filter, pos.current), [viewer, filter])
+  const g = useMemo(() => buildGraph(viewer, filter, pos.current, scenarioIds), [viewer, filter, scenarioIds])
   const [, setTick] = useState(0)
   const [hover, setHover] = useState<string | null>(null)
   const [pinned, setPinned] = useState<string | null>(null)
@@ -198,8 +211,8 @@ export function InsightMap({ viewer, highlight }: { viewer: Viewer; highlight?: 
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
     g.nodes.forEach(n => { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x); y1 = Math.max(y1, n.y) })
     const { w, h } = dimRef.current
-    const padX = 150, padY = 70
-    const k = Math.min(1.6, Math.max(0.6, Math.min((w - padX * 2) / (x1 - x0 || 1), (h - padY * 2) / (y1 - y0 || 1))))
+    const padX = home ? 90 : 150, padY = home ? 40 : 70
+    const k = Math.min(home ? 2.6 : 1.6, Math.max(0.6, Math.min((w - padX * 2) / (x1 - x0 || 1), (h - padY * 2) / (y1 - y0 || 1))))
     const t = { k, x: w / 2 - ((x0 + x1) / 2) * k, y: h / 2 - ((y0 + y1) / 2) * k + 14 }
     setView(v => ({ k: v.k + (t.k - v.k) * ease, x: v.x + (t.x - v.x) * ease, y: v.y + (t.y - v.y) * ease }))
   }
@@ -241,15 +254,18 @@ export function InsightMap({ viewer, highlight }: { viewer: Viewer; highlight?: 
   }, [g])
   // 리포트에 포커스하면 발견을 한 단계 더 거쳐 시나리오까지 밝힌다
   const focusKind = focus ? g.nodes[g.idx.get(focus)!]?.kind : undefined
-  const twoHop = focusKind === 'report' && filter.findings
+  const twoHop = (focusKind === 'report' || focusKind === 'scenario') && filter.findings
   const lit = useMemo(() => {
     if (!focus) return null
     const s = new Set([focus, ...(neighbors.get(focus) ?? [])])
-    if (twoHop) [...s].forEach(id => neighbors.get(id)?.forEach(x => s.add(x)))
+    if (twoHop) {
+      const far = focusKind === 'report' ? 'scenario' : 'report'
+      ;[...s].forEach(id => { if (g.nodes[g.idx.get(id)!]?.kind === 'finding') neighbors.get(id)?.forEach(x => { if (g.nodes[g.idx.get(x)!]?.kind === far) s.add(x) }) })
+    }
     return s
-  }, [focus, twoHop, neighbors])
+  }, [focus, focusKind, twoHop, neighbors, g])
   const edgeOn = (e: E) => !!lit && lit.has(e.a) && lit.has(e.b) &&
-    (e.a === focus || e.b === focus || (twoHop && e.kind !== 'structure' && !!neighbors.get(focus!)?.has(e.a)))
+    (e.a === focus || e.b === focus || (twoHop && (!!neighbors.get(focus!)?.has(e.a) || !!neighbors.get(focus!)?.has(e.b))))
 
   // 화면 좌표 → 그래프 좌표
   const toGraph = (cx: number, cy: number) => {
@@ -268,6 +284,7 @@ export function InsightMap({ viewer, highlight }: { viewer: Viewer; highlight?: 
   const onDown = (e: React.PointerEvent, id?: string) => {
     e.stopPropagation()
     setOpenFilter(false)
+    if (!id && home) { setPinned(null); return } // 홈에서는 빈 곳을 끌어도 맵이 밀리지 않는다
     ;(e.target as Element).setPointerCapture?.(e.pointerId)
     drag.current = id ? { id, sx: e.clientX, sy: e.clientY, moved: false } : { panX: view.x, panY: view.y, sx: e.clientX, sy: e.clientY, moved: false }
     if (id) { const n = g.nodes[g.idx.get(id)!]; n.fixed = true }
@@ -310,7 +327,7 @@ export function InsightMap({ viewer, highlight }: { viewer: Viewer; highlight?: 
     const fk = focusNode?.kind
     const want = g.nodes.filter(n => lit
       ? lit.has(n.id) && (n.id === focus || n.kind !== 'finding' || fk !== 'report')
-      : g.matched.has(n.id) || (n.kind === 'report' && view.k >= 0.6) || view.k >= 1.8 || (filter.local && n.kind !== 'finding'))
+      : g.matched.has(n.id) || (todayIds?.has(n.id) && n.kind !== 'finding') || (n.kind === 'report' && view.k >= 0.6) || view.k >= 1.8 || (filter.local && n.kind !== 'finding'))
     want.sort((a, b) => (a.id === focus ? -1 : b.id === focus ? 1 : Number(g.matched.has(b.id)) - Number(g.matched.has(a.id)) || b.deg - a.deg))
     const boxes: [number, number, number, number][] = []
     want.forEach(n => {
@@ -327,20 +344,20 @@ export function InsightMap({ viewer, highlight }: { viewer: Viewer; highlight?: 
   const localNode = filter.local ? g.nodes.find(n => n.id === filter.local!.id) : undefined
 
   return (
-    <div className="gd-graphmap">
+    <div className={`gd-graphmap ${home ? 'is-home' : ''}`}>
       <svg ref={svgRef} viewBox={`0 0 ${dim.w} ${dim.h}`} className="gd-graphmap-svg" role="group" aria-label="인사이트 맵"
-        onWheel={onWheel} onPointerDown={e => onDown(e)} onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={() => setHover(null)}>
+        onWheel={home ? undefined : onWheel} onPointerDown={e => onDown(e)} onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={() => setHover(null)}>
         <g transform={`translate(${view.x},${view.y}) scale(${view.k})`}>
           {g.edges.map((e, i) => {
             const a = node(e.a), b = node(e.b)
             const on = edgeOn(e)
-            return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} vectorEffect="non-scaling-stroke" className={`ob-edge e-${e.kind} ${on ? 'is-on' : ''}`} style={{ opacity: lit ? (on ? 1 : 0.06) : undefined }} />
+            return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} vectorEffect="non-scaling-stroke" className={`ob-edge e-${e.kind} ${on ? 'is-on' : ''} ${e.link && isNewLink?.(e.link) ? 'is-new' : ''}`} style={{ opacity: lit ? (on ? 1 : 0.06) : undefined }} />
           })}
           {g.nodes.map(n => {
             const on = !lit || lit.has(n.id)
             const r = radius(n)
             return (
-              <g key={n.id} transform={`translate(${n.x},${n.y})`} className={`ob-node k-${n.kind} ${n.dim ? 'is-dim' : ''} ${n.id === focus ? 'is-focus' : ''} ${g.matched.has(n.id) ? 'is-match' : ''}`}
+              <g key={n.id} transform={`translate(${n.x},${n.y})`} className={`ob-node k-${n.kind} ${n.dim ? 'is-dim' : ''} ${todayIds?.has(n.id) ? 'is-today' : ''} ${n.id === focus ? 'is-focus' : ''} ${g.matched.has(n.id) ? 'is-match' : ''}`}
                 style={{ opacity: on ? 1 : 0.18 }}
                 tabIndex={0} role="button" aria-label={`${n.label} · ${n.sub}`}
                 onPointerDown={e => onDown(e, n.id)} onPointerEnter={() => setHover(n.id)} onPointerLeave={() => setHover(h => (h === n.id ? null : h))}
@@ -360,7 +377,7 @@ export function InsightMap({ viewer, highlight }: { viewer: Viewer; highlight?: 
       </svg>
 
       {/* 툴바 — 찾기 · 필터 · 주변만 보기 */}
-      <div className="ob-bar" onPointerDown={e => e.stopPropagation()}>
+      {!home && <div className="ob-bar" onPointerDown={e => e.stopPropagation()}>
         <label className="ob-search">
           <Search size={13} aria-hidden />
           <span className="gd-sr">맵에서 찾기</span>
@@ -423,18 +440,19 @@ export function InsightMap({ viewer, highlight }: { viewer: Viewer; highlight?: 
             <button type="button" className="ob-reset" disabled={!nCount} onClick={() => setFilter(f => ({ ...DEFAULT_FILTER, q: f.q, local: f.local }))}>기본값으로</button>
           </div>
         )}
-      </div>
+      </div>}
 
       {!g.nodes.length && <div className="ob-empty">조건에 맞는 노드가 없어요. 필터를 줄여보세요.</div>}
 
       <div className="gd-graphmap-legend">
         <span><i className="ob-lg-report" />분석 리포트</span>
         {filter.findings && <span><i className="ob-lg-finding" />발견</span>}
-        <span><i className="ob-lg-scenario" />내 시나리오</span>
-        <span className="gd-muted">휠로 확대 · 드래그로 이동</span>
+        <span><i className="ob-lg-scenario" />시나리오</span>
+        {home && isNewLink && <span><i className="ob-lg-new" />이번 주 새 연결</span>}
+        <span className="gd-muted">{home ? '점에 올리면 이어진 것만 보여요 · 끌어서 옮길 수 있어요' : '휠로 확대 · 드래그로 이동'}</span>
       </div>
 
-      {panelNode && <Panel n={panelNode} links={g.links} pinned={pinned === panelNode.id}
+      {panelNode && (!home || pinned === panelNode.id) && <Panel n={panelNode} links={g.links} pinned={pinned === panelNode.id}
         local={filter.local?.id === panelNode.id}
         onLocal={() => { set({ local: filter.local?.id === panelNode.id ? null : { id: panelNode.id, depth: panelNode.kind === 'report' && filter.findings ? 2 : 1 } }); setPinned(panelNode.id) }}
         onClose={() => { setPinned(null); setHover(null) }}
