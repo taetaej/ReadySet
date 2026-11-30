@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ChevronDown, Search, Paperclip, FileText, Image as ImageIcon, X } from 'lucide-react'
 import { SpinXSymbol } from '../spinx/SpinXSymbol'
-import { ACDateRangePicker } from './ACDateRangePicker'
+import { CustomDateRangePicker } from '../reachcaster/CustomDateRangePicker'
 import { ACPurposeCards } from './ACPurposeCards'
-import { ACCreateFormData, AC_INDUSTRY_LIST, AC_MAX_PERIOD_DAYS, AC_DESCRIPTION_MAX, AC_ALLOWED_FILE_TYPES } from './types'
+import { ACCreateFormData, AC_INDUSTRY_LIST, AC_CREATE_MAX_PERIOD_DAYS, AC_DESCRIPTION_MAX, AC_ALLOWED_FILE_TYPES } from './types'
 import { AC_SAMPLE_BRANDS } from './sampleData'
 
 interface ACStep1Props {
@@ -25,16 +25,11 @@ const parseDate = (s: string) => {
   return new Date(y, m - 1, d)
 }
 
-const getToday = () => {
-  const now = new Date()
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate())
-}
-
-/** 오늘 이전 날짜는 달력에서 비활성. 최대 기간은 선택 후 검사한다 (정의서 3.4) */
+/** 과거 날짜도 선택 가능. 최대 기간은 선택 후 검사한다 */
 const validatePeriod = (range: { start: string; end: string }): string | null => {
   if (range.start && range.end) {
     const days = Math.round((parseDate(range.end).getTime() - parseDate(range.start).getTime()) / DAY_MS) + 1
-    if (days > AC_MAX_PERIOD_DAYS) return `최대 ${AC_MAX_PERIOD_DAYS}일까지 설정할 수 있습니다.`
+    if (days > AC_CREATE_MAX_PERIOD_DAYS) return `최대 ${AC_CREATE_MAX_PERIOD_DAYS}일까지 설정할 수 있습니다.`
   }
   return null
 }
@@ -230,12 +225,12 @@ export function ACStep1({ formData, setFormData, validationActive, isSharedSlot,
       {/* 캠페인 기간 */}
       <div className="mb-6">
         <label className="block text-sm font-medium mb-2">캠페인 기간 <Required /></label>
-        <div className="text-xs mb-3 text-[hsl(var(--muted-foreground))]">최대 {AC_MAX_PERIOD_DAYS}일까지 설정할 수 있습니다.</div>
-        <ACDateRangePicker
+        <div className="text-xs mb-3 text-[hsl(var(--muted-foreground))]">최대 {AC_CREATE_MAX_PERIOD_DAYS}일까지 설정할 수 있습니다.</div>
+        {/* 공용 기간 선택기 (BudgetOpt 2.0 Step 1과 같은 컴포넌트). 과거 날짜도 선택 가능 */}
+        <CustomDateRangePicker
           value={formData.period}
           onChange={handlePeriodChange}
           hasError={!!periodError || periodMissing}
-          minDate={getToday()}
         />
         {periodError
           ? <ErrorText>{periodError}</ErrorText>

@@ -82,12 +82,14 @@ export interface ACCreateFormData {
   conditions: ACCondition[]
   /** Step 2 특성 ID 목록 (AC_TRAIT_CATALOG). 캠페인 설명 분석 결과로만 채움, 읽기 전용 */
   traits: string[]
+  /** 찾은 특성을 선별에 반영할지 여부. 기본값 true. 다시 분석해도 사용자가 고른 값 유지 */
+  traitsApplied: boolean
   /** Step 2 제외 값. v2에서는 입력 경로 없음(항상 빈 값). 데이터 호환용으로 유지 */
   excludes: Record<string, string[]>
 }
 
 /** 목록 화면에서 복제 진입 시 전달되는 프리필 값 (캠페인 기간·Step 2 상세 조건은 프리필하지 않음) */
-export type ACCreatePrefill = Partial<Omit<ACCreateFormData, 'period' | 'conditions' | 'traits' | 'excludes' | 'contextFile'>>
+export type ACCreatePrefill = Partial<Omit<ACCreateFormData, 'period' | 'conditions' | 'traits' | 'traitsApplied' | 'excludes' | 'contextFile'>>
 
 /**
  * DataShot 데이터셋 상세 모달에서 생성 화면으로 이동할 때 전달하는 프리필 값.
@@ -110,7 +112,7 @@ export interface ACDatasetPrefill {
 // ---------- 큐레이션 생성 (Step 2 상세 설정) ----------
 
 /**
- * 조건 분류. 생성 화면(정의서 4.0)에서는 attribute(속성)만 상세 선별 기준 표·기준 추가에 쓰고,
+ * 조건 분류. 생성 화면(정의서 4.0)에서는 attribute(속성)만 속성 표·속성 선택 다이얼로그에 쓰고,
  * 특성은 AC_TRAIT_CATALOG로 따로 관리한다. efficiency는 결과 화면(ACAppliedConditionsDialog) 호환용으로 유지.
  */
 export type ACConditionGroup = 'attribute' | 'efficiency'
@@ -133,6 +135,8 @@ export interface ACConditionDef {
   values: string[]
   /** 금액(만 원)으로 받는 조건. 값 하나 */
   money?: boolean
+  /** 결과 화면 예시 데이터 호환용으로만 남긴 항목. 생성 화면(속성 표·추가 다이얼로그)에는 표시하지 않음 */
+  resultOnly?: boolean
 }
 
 /** 특성 정의 (정의서 4.4). 캠페인 설명에서만 파싱, 화면에는 이름만 표시 */
@@ -166,10 +170,8 @@ export interface ACParsedCriterion {
 export interface ACAnalysis {
   /** 분석한 맥락 식별 키 (설명·파일이 바뀌면 다시 분석) */
   key: string
-  /** SpinX가 맥락에서 찾아 행으로 매핑한 기준 수 */
+  /** SpinX가 맥락에서 찾은 속성 수 (사용자가 이미 고친 행과 겹쳐도 셈) */
   filled: number
-  /** 확신이 없어 값 대신 후보만 보여 주는 항목 { 조건 id: 후보 값[] } */
-  candidates: Record<string, string[]>
   /** 기준으로 반영하지 못한 표현 */
   notes: { phrase: string; reason: string }[]
 }
@@ -197,5 +199,8 @@ export const AC_INDUSTRY_LIST = [
   '가구/인테리어', '반려동물'
 ]
 
-/** 캠페인 기간 최대 일수 (시작일·종료일 포함) */
+/** 캠페인 기간 최대 일수 (시작일·종료일 포함). 데이터셋에서 생성 모달(ACCreateFromDatasetModal)에서 사용 */
 export const AC_MAX_PERIOD_DAYS = 180
+
+/** 큐레이션 생성 화면 캠페인 기간 최대 일수 (시작일·종료일 포함). 과거 날짜 선택 가능 */
+export const AC_CREATE_MAX_PERIOD_DAYS = 90

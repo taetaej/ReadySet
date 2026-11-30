@@ -35,6 +35,7 @@ const buildInitialForm = (isSharedSlot: boolean, prefill?: ACCreatePrefill, data
   promotionIncluded: isSharedSlot || datasetPrefill.slotShared ? false : datasetPrefill.promotionIncluded,
   conditions: [],
   traits: [],
+  traitsApplied: true,
   excludes: {}
 }) : ({
   name: (prefill?.name ?? '').slice(0, 50),
@@ -48,6 +49,7 @@ const buildInitialForm = (isSharedSlot: boolean, prefill?: ACCreatePrefill, data
   promotionIncluded: isSharedSlot ? false : (prefill?.promotionIncluded ?? true),
   conditions: [],
   traits: [],
+  traitsApplied: true,
   excludes: {}
 })
 
@@ -111,7 +113,8 @@ export function ACCreateCuration() {
       const context = formData.description.trim()
       const key = `${formData.contextFile ?? ''}|${context}`
       const hasContext = !!(formData.contextFile || context)
-      // 맥락이 있고 지난 분석과 다르면 다시 분석. 사용자가 직접 고친 값은 유지 (정의서 4.2)
+      // 캠페인 설명·첨부가 지난 분석과 달라지면 Step 2를 모두 초기화한 뒤 새로 채움 (정의서 4.2)
+      // 사용자가 추가·수정한 속성 행, 특성 반영 여부도 초기화. 바꾸지 않았으면 그대로 둠
       if (hasContext && key !== analysis?.key) {
         setIsAnalyzing(true)
         analyzeTimer.current = window.setTimeout(() => {
@@ -119,16 +122,18 @@ export function ACCreateCuration() {
           const text = [formData.contextFile ? AC_SAMPLE_BRIEF_TEXT : '', context].filter(Boolean).join('\n')
           const result = analyzeContext(text, formData.purposes)
           setFormData(prev => {
-            const { rows, filled } = applyFills(prev.conditions, result.fills)
-            setAnalysis({ key, filled, candidates: result.candidates, notes: result.notes })
-            // 특성은 사용자가 고칠 수 없으므로 새 결과로 통째로 교체 (정의서 4.2)
-            return { ...prev, conditions: rows, traits: result.traits }
+            const { rows } = applyFills([], result.fills)
+            setAnalysis({ key, filled: result.fills.length, notes: result.notes })
+            return { ...prev, conditions: rows, traits: result.traits, traitsApplied: true }
           })
           setIsAnalyzing(false)
         }, ANALYZE_MS)
       }
-      // 캠페인 설명을 지웠으면 특성도 비움
-      if (!hasContext && formData.traits.length) setFormData(prev => ({ ...prev, traits: [] }))
+      // 분석했던 캠페인 설명·첨부를 모두 지웠으면 Step 2 초기화
+      if (!hasContext && analysis) {
+        setAnalysis(null)
+        setFormData(prev => ({ ...prev, conditions: [], traits: [], traitsApplied: true }))
+      }
       return
     }
     if (currentStep === 2 && !isStep2Valid) return
@@ -146,7 +151,7 @@ export function ACCreateCuration() {
       // 생성 요청 API 연동 전 모의 요청
       await new Promise(resolve => setTimeout(resolve, 1000))
       setIsSubmitted(true)
-      setToast({ type: 'success', message: '큐레이션 생성 요청이 완료되었습니다.' })
+      setToast({ type: 'success', message: '큐레이션 생성 요청이 완료되었습니다. 완료 시 알림 센터에서 알려드립니다.' })
       setTimeout(() => navigate('/adcurator'), 2000)
     } catch {
       setToast({ type: 'error', message: '큐레이션 생성 요청에 실패했습니다. 다시 시도해 주세요.' })
@@ -246,17 +251,18 @@ export function ACCreateCuration() {
                       큐레이션 생성 안내
                     </div>
                     <div className="text-[13px] font-semibold mb-2 text-[hsl(var(--foreground))]">
-                      "입력한 내용에 맞는 매체·상품을 적합도로 평가해 선별합니다."
+                      "캠페인 목적과 맥락에 맞는 매체·상품을 선별합니다."
                     </div>
                     <div className="text-[13px] leading-[1.6] text-[hsl(var(--muted-foreground))]">
-                      생성에는 시간이 걸릴 수 있으며, 완료되면 <strong className="text-[hsl(var(--foreground))]">알림 센터</strong>에서 알려드립니다. 생성한 큐레이션은 수정할 수 없습니다.
+                      매체·상품의 집행 데이터와 상품 정보를 기반으로 이번 캠페인에 맞는 곳을 골라냅니다.<br />
+                      선별 완료 시 상단 <strong className="text-[hsl(var(--foreground))]">알림 센터</strong>에서 알려드립니다.
                     </div>
                   </div>
 
                   <div className="py-4 px-5 bg-[hsl(var(--muted)/0.3)] border border-[hsl(var(--border))] rounded-lg">
                     <div className="text-[13px] font-medium text-[hsl(var(--foreground))] leading-[1.5] flex items-center gap-2">
                       <Check size={16} />
-                      요청 전에 우측 Configuration Summary에서 설정 내용을 확인해 주세요.
+                      생성한 큐레이션은 수정할 수 없으니, 우측 Configuration Summary에서 설정 내용을 확인하세요!
                     </div>
                   </div>
                 </div>
