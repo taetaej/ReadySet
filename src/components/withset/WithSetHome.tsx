@@ -69,11 +69,11 @@ export function WithSetHome() {
           <div className="gd-b-hero">
             <SpinXOrb size={240} eyes interactive motion={input.trim() ? 'hover' : 'idle'} title="SpinX" />
           </div>
+          <h1 id="gd-b-hi" className="gd-b-h1">{brief.hello}</h1>
           <div className="gd-b-who">
             <SpinXOrb size={18} eyes motion="idle" title="" />
             <span><b>SpinX</b> · {brief.summary} · <span className="gd-num">{BRIEF_AT}</span></span>
           </div>
-          <h1 id="gd-b-hi" className="gd-b-h1">{brief.hello}</h1>
           <p className="gd-b-story">
             {stories.map((s, i) => (
               <span key={s.ref}>
