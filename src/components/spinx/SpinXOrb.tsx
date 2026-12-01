@@ -14,9 +14,11 @@ export interface SpinXOrbProps extends Omit<React.HTMLAttributes<HTMLSpanElement
   title?: string
   /** 포인터를 따라 코어가 기운다 */
   interactive?: boolean
+  /** 눈을 단다 (WithSet 비서 얼굴). 포인터를 따라 보고 가끔 깜빡인다 */
+  eyes?: boolean
 }
 
-export function SpinXOrb({ size = 48, motion = 'idle', title = 'SpinX', interactive = false, className = '', style, ...rest }: SpinXOrbProps) {
+export function SpinXOrb({ size = 48, motion = 'idle', title = 'SpinX', interactive = false, eyes = false, className = '', style, ...rest }: SpinXOrbProps) {
   const ref = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
@@ -63,6 +65,7 @@ export function SpinXOrb({ size = 48, motion = 'idle', title = 'SpinX', interact
         <span className="sx-orb__shine" />
         <span className="sx-orb__grain" />
       </span>
+      {eyes && <span className="sx-orb__eyes" aria-hidden="true"><i /><i /></span>}
     </span>
   )
 }

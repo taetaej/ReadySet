@@ -66,8 +66,11 @@ export function WithSetHome() {
       <div className="gd-b">
         {/* 1. 인사 · 브리핑 · 입력 */}
         <section className="gd-b-hello" aria-labelledby="gd-b-hi">
+          <div className="gd-b-hero">
+            <SpinXOrb size={240} eyes interactive motion={input.trim() ? 'hover' : 'idle'} title="SpinX" />
+          </div>
           <div className="gd-b-who">
-            <SpinXOrb size={18} motion="idle" title="" />
+            <SpinXOrb size={18} eyes motion="idle" title="" />
             <span><b>SpinX</b> · {brief.summary} · <span className="gd-num">{BRIEF_AT}</span></span>
           </div>
           <h1 id="gd-b-hi" className="gd-b-h1">{brief.hello}</h1>
@@ -227,7 +230,7 @@ function Card({ c, flash, onLater, onRun }: { c: BriefCard; flash: boolean; onLa
       </div>
       <h3>{c.title}</h3>
       <BriefChart chart={c.chart} />
-      <p className="gd-bc-sx"><SpinXOrb size={14} motion="static" title="" /><span><strong>SpinX</strong> {c.sx}</span></p>
+      <p className="gd-bc-sx"><SpinXOrb size={14} eyes motion="static" title="" /><span><strong>SpinX</strong> {c.sx}</span></p>
       <div className="gd-bc-acts">
         {c.src && <span className="gd-bc-src gd-num">{c.src}</span>}
         <button type="button" className="gd-b-btn is-ghost" onClick={onLater}>나중에</button>

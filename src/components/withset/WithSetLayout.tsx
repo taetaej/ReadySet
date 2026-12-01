@@ -24,7 +24,7 @@ export function WithSetLayout({ children, title, bleed = false }: { children: Re
   useEffect(() => { setDarkMode(isDarkMode) }, [isDarkMode])
   useEffect(() => { document.title = title }, [title])
   return (
-    <div className="workspace">
+    <div className="workspace workspace--withset">
       <GlobalNavBar isDarkMode={isDarkMode} onToggleDarkMode={() => setIsDarkMode(toggleDarkMode())} />
       <div className="gd-shell">
         <aside className="gd-rail" aria-label="WithSet 메뉴">
