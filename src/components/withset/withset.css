@@ -1416,3 +1416,6 @@ button.gd-b-res:hover { color: hsl(var(--foreground)); }
 .gd-b-h1 { font-size: 40px; letter-spacing: -0.035em; line-height: 1.25; }
 .gd-b-hello .gd-b-who { margin-top: -2px; }
 @media (max-width: 680px) { .gd-b-h1 { font-size: 30px; } }
+
+.gd-b-hero { width: 280px; height: 280px; }
+@media (max-width: 680px) { .gd-b-hero { width: min(220px, 62vw); height: min(220px, 62vw); } }
