@@ -14,13 +14,15 @@ interface ACResultRowProps {
   /** 상한에 도달해 더 담을 수 없음 (이미 담은 행은 해제 가능) */
   pickDisabled: boolean
   onTogglePick: (id: string) => void
+  /** 담기 가능 역할(Admin/Marketer). false면 담기 버튼 미노출 (화면정의서 1.5) */
+  canPick?: boolean
 }
 
 /**
  * 목록 행 (화면정의서 6.3): 순위 | 상품(매체명·상품명·상품 설명·프로모션) | 선별 사유(근거) | 담기
  * Good Fit 행은 같은 구성이되 상품명 굵기와 대비를 낮춤
  */
-export function ACResultRow({ item, hasPromotion, onOpenProduct, picked, pickDisabled, onTogglePick }: ACResultRowProps) {
+export function ACResultRow({ item, hasPromotion, onOpenProduct, picked, pickDisabled, onTogglePick, canPick = true }: ACResultRowProps) {
   const isGood = item.group === 'good'
   return (
     <div
@@ -69,7 +71,7 @@ export function ACResultRow({ item, hasPromotion, onOpenProduct, picked, pickDis
       {/* 8 담기: BudgetOpt 2.0 연계 후보로 담기 (세션 내 상태, 저장 없음) */}
       {/* 텍스트 버튼: 평소 muted → 행 hover 시 진하게 → 담으면 ✓ 담음으로 진하게 고정 */}
       <div className="flex justify-end pr-2">
-        <PickButton picked={picked} disabled={!picked && pickDisabled} onClick={() => onTogglePick(item.id)} />
+        {canPick && <PickButton picked={picked} disabled={!picked && pickDisabled} onClick={() => onTogglePick(item.id)} />}
       </div>
     </div>
   )
@@ -99,12 +101,13 @@ function PickButton({ picked, disabled, onClick }: { picked: boolean; disabled: 
  * Best Fit Top 3 카드 (화면정의서 6.3): 행과 같은 정보를 카드로. 검색·필터가 없을 때만 목록 위에 표시하고,
  * 카드로 보인 상품은 목록에 다시 나오지 않음. 그린 없음(무채색 카드)
  */
-export function ACResultTopCard({ item, hasPromotion, onOpenProduct, picked, pickDisabled, onTogglePick }: ACResultRowProps) {
+export function ACResultTopCard({ item, hasPromotion, onOpenProduct, picked, pickDisabled, onTogglePick, canPick = true }: ACResultRowProps) {
   const isFirst = item.group === 'best' && item.rank === 1
   return (
     <div
       id={`ac-row-${item.id}`}
-      className={`group min-w-0 flex flex-col rounded-xl border border-[hsl(var(--border))] p-5 transition-colors duration-200 hover:bg-[hsl(var(--muted)/0.45)]
+      onClick={e => { if ((e.target as HTMLElement).closest('button, a')) return; onOpenProduct(item.id, 'top') }}
+      className={`group cursor-pointer min-w-0 flex flex-col rounded-xl border border-[hsl(var(--border))] p-5 transition-colors duration-200 hover:bg-[hsl(var(--muted)/0.45)]
         ${isFirst ? 'bg-[hsl(var(--muted)/0.45)]' : 'bg-[hsl(var(--card))]'}`}
     >
       {/* 종합 적합도 1위 카드는 hover 상태 배경을 기본으로 둬 포인트(색 강조 없이 면으로만) */}
@@ -116,7 +119,7 @@ export function ACResultTopCard({ item, hasPromotion, onOpenProduct, picked, pic
       <button
         type="button"
         onClick={() => onOpenProduct(item.id, 'top')}
-        className="block p-0 mt-[2px] bg-transparent border-none text-left cursor-pointer text-[16px] font-semibold leading-[1.4] text-[hsl(var(--foreground))] hover:underline underline-offset-4 decoration-1"
+        className={`block p-0 mt-[2px] bg-transparent border-none text-left cursor-pointer text-[16px] font-semibold leading-[1.4] text-[hsl(var(--foreground))]`}
       >
         {/* 종합 적합도 1위: Reach Caster 스코어카드 값과 같은 그린 하단 바(차트 1위 그린 막대와 같은 신호) */}
         {isFirst
@@ -142,7 +145,7 @@ export function ACResultTopCard({ item, hasPromotion, onOpenProduct, picked, pic
         <div className="text-[13.5px] leading-[1.7] text-[hsl(var(--muted-foreground))]">{item.reason}</div>
       </div>
       <div className="mt-auto pt-4 flex justify-end">
-        <PickButton picked={picked} disabled={!picked && pickDisabled} onClick={() => onTogglePick(item.id)} />
+        {canPick && <PickButton picked={picked} disabled={!picked && pickDisabled} onClick={() => onTogglePick(item.id)} />}
       </div>
     </div>
   )

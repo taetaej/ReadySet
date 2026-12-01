@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { Check, CheckCircle, AlertCircle, X, ChevronLeft, ChevronRight, Clock } from 'lucide-react'
 import { AppLayout } from '../layout/AppLayout'
 import { getDarkMode, setDarkMode } from '../../utils/theme'
@@ -22,7 +22,7 @@ const STEPS = [
 ]
 
 /** 진입 시점의 값: 기본값 + 복제 프리필 (정의서 6.3 이탈 방지의 비교 기준) */
-const buildInitialForm = (isSharedSlot: boolean, prefill?: ACCreatePrefill, datasetPrefill?: ACDatasetPrefill): ACCreateFormData => datasetPrefill ? ({
+const buildInitialForm = (prefill?: ACCreatePrefill, datasetPrefill?: ACDatasetPrefill): ACCreateFormData => datasetPrefill ? ({
   // DataShot 데이터셋 유입: 업종 직접 선택 + 기간 프리필 허용
   name: datasetPrefill.name.trim().slice(0, 50),
   description: '',
@@ -32,41 +32,46 @@ const buildInitialForm = (isSharedSlot: boolean, prefill?: ACCreatePrefill, data
   industry: datasetPrefill.industry,
   period: { ...datasetPrefill.period },
   purposes: PURPOSE_ORDER.filter(p => datasetPrefill.purposes.includes(p)),
-  promotionIncluded: isSharedSlot || datasetPrefill.slotShared ? false : datasetPrefill.promotionIncluded,
   conditions: [],
   traits: [],
   traitsApplied: true,
+  excludedTraits: [],
   excludes: {}
 }) : ({
   name: (prefill?.name ?? '').slice(0, 50),
   description: prefill?.description ?? '',
-  contextFile: null,
+  contextFile: prefill?.contextFile ?? null,
   industryMode: prefill?.industryMode ?? 'brand',
   brand: prefill?.brand ?? '',
   industry: prefill?.industry ?? '',
   period: { start: '', end: '' },
   purposes: prefill?.purposes ?? [],
-  promotionIncluded: isSharedSlot ? false : (prefill?.promotionIncluded ?? true),
-  conditions: [],
-  traits: [],
-  traitsApplied: true,
+  // 복제: Step 2를 원본 그대로 복사 (목록 정의서 8.1)
+  conditions: prefill?.conditions ?? [],
+  traits: prefill?.traits ?? [],
+  traitsApplied: prefill?.traitsApplied ?? true,
+  excludedTraits: prefill?.excludedTraits ?? [],
   excludes: {}
 })
+
+/** 복제 진입이면 원본의 분석 결과로 시작해, 캠페인 설명·첨부를 바꾸기 전까지 다시 분석하지 않음 */
+const buildInitialAnalysis = (form: ACCreateFormData, prefill?: ACCreatePrefill): ACAnalysis | null => {
+  const context = form.description.trim()
+  if (prefill?.spinxFoundCount === undefined || !(form.contextFile || context)) return null
+  return { key: `${form.contextFile ?? ''}|${context}`, filled: prefill.spinxFoundCount, notes: [] }
+}
 
 export function ACCreateCuration() {
   const navigate = useNavigate()
   const location = useLocation()
-  const [searchParams] = useSearchParams()
   const { isSidebarCollapsed, expandedFolders, toggleSidebar, toggleFolder } = useSidebarState()
   const [isDarkMode, setIsDarkModeState] = useState(() => getDarkMode())
 
-  // 예시: `?slot=shared`로 Shared Slot 동작 확인
   const navState = location.state as { prefill?: ACCreatePrefill; datasetPrefill?: ACDatasetPrefill } | null
   const prefill = navState?.prefill
   const datasetPrefill = navState?.datasetPrefill?.source === 'dataset' ? navState.datasetPrefill : undefined
-  const isSharedSlot = searchParams.get('slot') === 'shared' || AC_CREATE_SLOT.visibility === 'Shared' || !!datasetPrefill?.slotShared
 
-  const initialForm = useMemo(() => buildInitialForm(isSharedSlot, prefill, datasetPrefill), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const initialForm = useMemo(() => buildInitialForm(prefill, datasetPrefill), []) // eslint-disable-line react-hooks/exhaustive-deps
   const [formData, setFormData] = useState<ACCreateFormData>(initialForm)
   const [currentStep, setCurrentStep] = useState(1)
   const [validationActive, setValidationActive] = useState(false)
@@ -74,7 +79,7 @@ export function ACCreateCuration() {
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
   // Step 1 맥락 분석 결과 (Step 간 이동에도 유지)
-  const [analysis, setAnalysis] = useState<ACAnalysis | null>(null)
+  const [analysis, setAnalysis] = useState<ACAnalysis | null>(() => buildInitialAnalysis(initialForm, prefill))
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const analyzeTimer = useRef<number | null>(null)
   useEffect(() => () => { if (analyzeTimer.current) window.clearTimeout(analyzeTimer.current) }, [])
@@ -124,7 +129,7 @@ export function ACCreateCuration() {
           setFormData(prev => {
             const { rows } = applyFills([], result.fills)
             setAnalysis({ key, filled: result.fills.length, notes: result.notes })
-            return { ...prev, conditions: rows, traits: result.traits, traitsApplied: true }
+            return { ...prev, conditions: rows, traits: result.traits, traitsApplied: true, excludedTraits: [] }
           })
           setIsAnalyzing(false)
         }, ANALYZE_MS)
@@ -132,7 +137,7 @@ export function ACCreateCuration() {
       // 분석했던 캠페인 설명·첨부를 모두 지웠으면 Step 2 초기화
       if (!hasContext && analysis) {
         setAnalysis(null)
-        setFormData(prev => ({ ...prev, conditions: [], traits: [], traitsApplied: true }))
+        setFormData(prev => ({ ...prev, conditions: [], traits: [], traitsApplied: true, excludedTraits: [] }))
       }
       return
     }
@@ -154,7 +159,7 @@ export function ACCreateCuration() {
       setToast({ type: 'success', message: '큐레이션 생성 요청이 완료되었습니다. 완료 시 알림 센터에서 알려드립니다.' })
       setTimeout(() => navigate('/adcurator'), 2000)
     } catch {
-      setToast({ type: 'error', message: '큐레이션 생성 요청에 실패했습니다. 다시 시도해 주세요.' })
+      setToast({ type: 'error', message: '큐레이션 생성 요청에 실패했습니다. 다시 시도해주세요.' })
     } finally {
       setIsSubmitting(false)
     }
@@ -229,7 +234,7 @@ export function ACCreateCuration() {
 
             <div className="min-h-[500px]">
               {currentStep === 1 && (
-                <ACStep1 formData={formData} setFormData={setFormData} validationActive={validationActive} isSharedSlot={isSharedSlot} onToast={message => setToast({ type: 'error', message })} />
+                <ACStep1 formData={formData} setFormData={setFormData} validationActive={validationActive} onToast={message => setToast({ type: 'error', message })} />
               )}
               {currentStep === 2 && (
                 <ACStep2

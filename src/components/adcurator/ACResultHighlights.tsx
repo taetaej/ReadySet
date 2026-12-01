@@ -28,12 +28,12 @@ export function ACResultHighlights({ result, onHoverItem }: ACResultHighlightsPr
     <div className="flex flex-col min-w-0">
       {/* 헤더: 우측 차트와 같은 제목 위계 */}
       <div className="mb-5">
-        <h3 className="text-[20px] font-medium leading-[28px] font-[Paperlogy,sans-serif] m-0 text-[hsl(var(--foreground))]">Curation Highlights</h3>
+        <h3 className="text-[20px] font-medium leading-[28px] font-[Paperlogy,sans-serif] m-0 text-[hsl(var(--foreground))]">Focus Picks</h3>
       </div>
 
       {/* 세로 스택: 카드 1장 = 가로로 긴 한 줄 (좌 라벨 · 우 매체·상품) */}
-      {/* 카드 묶음 높이 300px 고정 (오른쪽 차트+해석이 이 높이를 따름, 5.5). 카드 3장이 높이를 나눠 가짐 */}
-      <div className="flex flex-col gap-3 h-[300px]">
+      {/* 카드 묶음 높이 320px 고정 (오른쪽 차트+해석이 이 높이를 따름, 5.5). 카드 3장이 높이를 나눠 가짐 */}
+      <div className="flex flex-col gap-3 h-[320px]">
 
         {alts.map(card => {
           const label = ALT_LABELS[card.kind]

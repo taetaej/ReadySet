@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ChevronDown, ListPlus, Search, X } from 'lucide-react'
+import { ChevronDown, ListPlus, RotateCcw, Search, X } from 'lucide-react'
 import { SpinXSymbol } from '../spinx/SpinXSymbol'
 import { ACAddCriteriaDialog } from './ACAddCriteriaDialog'
 import { ACAnalysis, ACCondition, ACCreateFormData } from './types'
@@ -30,7 +30,14 @@ export function ACStep2({ formData, setFormData, analysis, isAnalyzing, validati
   const rows = formData.conditions
   const setCount = rows.filter(r => r.values.length > 0).length
   const hasContext = !!(formData.contextFile || formData.description.trim())
-  const traitLabels = formData.traits.map(id => TRAIT_LABEL_BY_ID[id]).filter(Boolean)
+  const traitIds = formData.traits.filter(id => TRAIT_LABEL_BY_ID[id])
+  const traitLabels = traitIds.map(id => TRAIT_LABEL_BY_ID[id])
+  const keptTraitCount = traitIds.filter(id => !formData.excludedTraits.includes(id)).length
+  // 키워드 빼기·되돌리기 (뺀 키워드는 자리에 흐리게 남음)
+  const toggleTraitExcluded = (id: string) => setFormData({
+    ...formData,
+    excludedTraits: formData.excludedTraits.includes(id) ? formData.excludedTraits.filter(x => x !== id) : [...formData.excludedTraits, id]
+  })
   const hasTraits = hasContext && traitLabels.length > 0
   const hasAttributes = hasContext && (analysis?.filled ?? 0) > 0
 
@@ -48,7 +55,7 @@ export function ACStep2({ formData, setFormData, analysis, isAnalyzing, validati
   // 속성 영역 타이틀: 특성 타이틀과 같은 형식
   const attributeTitle = hasAttributes
     ? '이번 캠페인에 꼭 필요한 속성을 찾았어요'
-    : '이번 캠페인에 꼭 필요한 속성이 있다면 추가해 주세요'
+    : '이번 캠페인에 꼭 필요한 속성이 있다면 추가해주세요'
 
   const updateRow = (id: string, values: string[]) =>
     setFormData({ ...formData, conditions: rows.map(r => (r.id === id ? { id, values: orderValues(id, values), source: 'user' as const } : r)) })
@@ -114,30 +121,52 @@ export function ACStep2({ formData, setFormData, analysis, isAnalyzing, validati
         </p>
       </div>
 
-      {/* 특성: 찾은 경우에만 표시. 카탈로그에 정의된 특성 이름을 모두 표시(1px 세로 구분선). 반영 여부는 Step 1 매체 프로모션과 같은 라디오(기본 반영) */}
+      {/* 특성: 찾은 경우에만 표시. 카탈로그에 정의된 특성 이름을 모두 표시(1px 세로 구분선). 반영 여부는 라디오(기본 반영) */}
       {hasTraits && (
         <div className={sectionClass(1)}>
           <label className="block text-sm font-medium mb-1">이번 캠페인에 어울리는 특성을 찾았어요</label>
           <p className="m-0 mb-3 text-xs leading-[1.6] text-[hsl(var(--muted-foreground))]">
-            이 특성이 있는 매체·상품을 우선 선별해요. 특성 없이 선별하려면 '특성 반영 안 함'을 선택해 주세요.
+            이 특성이 있는 매체·상품을 우선 선별해요. 필요 없는 특성은 빼고, 특성 없이 선별하려면 '특성 반영 안 함'을 선택해주세요.
           </p>
-          {/* 키워드: 1px 테두리 + 표 헤더 행과 같은 muted 배경 박스(DataShot 안내 박스·아래 속성 표와 같은 형식).
-              muted 채움이라 흰 배경 입력칸과 구분됨. 키워드 사이는 1px 세로 구분선. 줄이 넘어가면 각 줄 맨 앞 구분선은 잘라 냄 */}
-          <div className="px-4 py-3 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--muted)/0.5)]">
+          {/* 키워드: 1px 테두리 + 표 헤더 행과 같은 muted 배경 박스(속성 표 헤더 행과 같은 배경). 키워드 사이는 1px 세로 구분선,
+              줄이 넘어가면 각 줄 맨 앞 구분선은 잘라 냄. 평소에는 글자만 보이고, 마우스를 올린 키워드에만 ×(뺀 키워드는 되돌리기) 표시.
+              '특성 반영 안 함'이면 박스 전체를 흐리게 하고 조작을 막아 반영되지 않음을 보여 줌 */}
+          <div
+            aria-disabled={!formData.traitsApplied}
+            className={`px-4 py-3 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--muted)/0.5)] transition-opacity duration-200 ${formData.traitsApplied ? '' : 'opacity-40 pointer-events-none select-none'}`}
+          >
             <div className="overflow-hidden">
               <ul className="m-0 p-0 list-none flex flex-wrap gap-y-2 -ml-[13px]">
-                {traitLabels.map(label => (
-                  <li
-                    key={label}
-                    className="whitespace-nowrap px-3 border-l border-[hsl(var(--border))] text-[13px] leading-[1.4] font-medium text-[hsl(var(--foreground))]"
-                  >
-                    {label}
-                  </li>
-                ))}
+                {traitIds.map(id => {
+                  const label = TRAIT_LABEL_BY_ID[id]
+                  const isExcluded = formData.excludedTraits.includes(id)
+                  return (
+                    <li
+                      key={id}
+                      className="group inline-flex items-center gap-1 whitespace-nowrap pl-3 pr-2 border-l border-[hsl(var(--border))] text-[13px] leading-[1.4] font-medium"
+                    >
+                      <span className={isExcluded ? 'line-through text-[hsl(var(--muted-foreground))]' : 'text-[hsl(var(--foreground))]'}>{label}</span>
+                      <button
+                        type="button"
+                        tabIndex={formData.traitsApplied ? 0 : -1}
+                        onClick={() => toggleTraitExcluded(id)}
+                        aria-label={isExcluded ? `${label} 다시 반영` : `${label} 빼기`}
+                        title={isExcluded ? '다시 반영' : '빼기'}
+                        className="w-4 h-4 inline-flex items-center justify-center rounded border-0 bg-transparent text-[hsl(var(--muted-foreground))] opacity-0 transition-opacity duration-200 group-hover:opacity-100 focus-visible:opacity-100 hover:text-[hsl(var(--foreground))]"
+                      >
+                        {isExcluded ? <RotateCcw size={12} /> : <X size={12} />}
+                      </button>
+                    </li>
+                  )
+                })}
               </ul>
             </div>
           </div>
-          {/* 반영 여부: 별도 라벨 없이 옵션 이름이 무엇을 반영하는지 말함 (설명은 서브 설명에). 라디오 형식은 Step 1 "매체 프로모션"과 같음 */}
+          {/* 모두 뺐을 때만 안내 (특성 반영 안 함과는 구분: 반영하되 남은 특성이 0개) */}
+          {formData.traitsApplied && keptTraitCount === 0 && (
+            <div className="text-xs mt-2 text-[hsl(var(--muted-foreground))]">특성 없이 선별해요.</div>
+          )}
+          {/* 반영 여부: 별도 라벨 없이 옵션 이름이 무엇을 반영하는지 말함 (설명은 서브 설명에). 레디셋 라디오 형식(BudgetOpt 2.0 업종 결정 방식과 같음) */}
           <div className="flex gap-6 mt-3">
             {([[true, '특성 반영'], [false, '특성 반영 안 함']] as const).map(([applied, label]) => (
               <label key={label} className="flex items-center gap-2 text-sm cursor-pointer">
@@ -152,7 +181,7 @@ export function ACStep2({ formData, setFormData, analysis, isAnalyzing, validati
               </label>
             ))}
           </div>
-          {/* 특성 영역과 속성 영역 구분 (Step 1 매체 프로모션 앞 구분선과 같은 형식). 특성 영역이 없으면 함께 숨김 */}
+          {/* 특성 영역과 속성 영역 구분 (1px 구분선). 특성 영역이 없으면 함께 숨김 */}
           <hr className="border-0 border-t border-[hsl(var(--border))] my-8" />
         </div>
       )}
@@ -221,7 +250,7 @@ interface CriteriaRowProps {
 }
 
 /** 상세 항목 필수 에러 문구: 값을 고르는 기준은 선택, 예산 같은 금액 기준은 입력 */
-export const criteriaErrorText = (money?: boolean) => (money ? '항목을 입력해 주세요.' : '항목을 선택해 주세요.')
+export const criteriaErrorText = (money?: boolean) => (money ? '항목을 입력해주세요.' : '항목을 선택해주세요.')
 
 function CriteriaRow({ row, showError, onChange, onRemove }: CriteriaRowProps) {
   const def = CONDITION_BY_ID[row.id]

@@ -12,7 +12,6 @@ const GREEN_ALPHA = [1, 0.88, 0.76, 0.64, 0.52, 0.4]
 /** 평상시 막대 색 */
 const BAR_FILL = 'hsl(var(--foreground) / 0.26)'
 /** Good Fit 꼬리 막대 개수 */
-const TAIL_COUNT = 6
 /** 막대 최대 폭(px) */
 const BAR_W_MAX = 32
 
@@ -43,6 +42,8 @@ interface ACResultFitChartProps {
   onAsk: (prefill: string) => void
   /** Highlights 카드 hover로 연결된 매체·상품 id: 그 막대만 진하게, 나머지는 흐리게 (막대 hover가 우선) */
   linkedId?: string | null
+  /** false면 차트 아래 해석을 그리지 않음(상위에서 같은 줄에 따로 배치) */
+  showInsight?: boolean
 }
 
 /**
@@ -50,7 +51,7 @@ interface ACResultFitChartProps {
  * 막대 = Best Fit 매체·상품별 축 점수 합(단색), hover 시 축별 칸 표시. 그린 = 종합 적합도 1위(목록 1위, 별도 표식 없음, 뜻은 Info 툴팁)
  * 오른쪽에 Good Fit 일부를 옅은 꼬리로 두어 "더 있다"만 보여 줌(동작 없음)
  */
-export function ACResultFitChart({ result, onAsk, linkedId = null }: ACResultFitChartProps) {
+export function ACResultFitChart({ result, onAsk, linkedId = null, showInsight = true }: ACResultFitChartProps) {
   const [infoOpen, setInfoOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
   const [W, setW] = useState(720)
@@ -59,7 +60,7 @@ export function ACResultFitChart({ result, onAsk, linkedId = null }: ACResultFit
 
   const best = useMemo(() => sortForChart(result.items), [result.items])
   const tail = useMemo(
-    () => result.items.filter(i => i.group === 'good').sort((a, b) => sumScore(b) - sumScore(a)).slice(0, TAIL_COUNT),
+    () => result.items.filter(i => i.group === 'good').sort((a, b) => sumScore(b) - sumScore(a)),
     [result.items]
   )
   const goodCount = result.items.filter(i => i.group === 'good').length
@@ -98,10 +99,8 @@ export function ACResultFitChart({ result, onAsk, linkedId = null }: ACResultFit
   const data: FitDatum[] = useMemo(() => {
     const rows: FitDatum[] = best.map((item, i) => ({ key: item.id, kind: 'best', value: sumScore(item) - base, index: i, item }))
     if (hasTail) {
-      // 꼬리 높이: 실제 점수가 아니라 "더 있다"는 표시. Best Fit 마지막 막대보다 낮게 시작해 점점 낮아짐
-      tail.forEach((item, j) => rows.push({ key: `tail-${item.id}`, kind: 'tail', value: Math.max(range * 0.03, lastBestVal * (0.82 - j * 0.09)), index: rows.length }))
-      // 꼬리 끝 `···` 자리 (빈 칸)
-      rows.push({ key: '__dots', kind: 'gap', value: null, index: rows.length })
+      // 꼬리: Good Fit 전부(합계 30개 상한이라 말줄임 없음). 높이는 Best Fit 마지막 막대보다 낮게 시작해 점점 낮아지는 표시
+      tail.forEach((item, j) => rows.push({ key: `tail-${item.id}`, kind: 'tail', value: Math.max(range * 0.03, lastBestVal * (0.82 - j * (0.6 / Math.max(1, tail.length - 1)))), index: rows.length }))
     }
     return rows
   }, [best, tail, hasTail, base, range, lastBestVal])
@@ -216,7 +215,7 @@ export function ACResultFitChart({ result, onAsk, linkedId = null }: ACResultFit
 
       {/* SpinX 차트 해석 (5.4, BudgetOpt 2.0 차트 해석과 같은 구성) */}
       <div className="mt-4 shrink-0">
-        <ACFitInsight text={result.insight} onAsk={onAsk} />
+        {showInsight && <ACFitInsight text={result.insight} onAsk={onAsk} />}
       </div>
     </div>
   )
@@ -302,17 +301,16 @@ function FitBarShape({ x, y, width, height, payload, result, activeId, grown, be
  * 플롯 영역 위 장식: Y축 제목, Best Fit | Good Fit 구분선·라벨, 꼬리 끝 `···`.
  * Recharts usePlotArea로 실제 플롯 영역 기준 좌표를 씀
  */
-function FitOverlay({ bestCount, goodCount, tailCount, grown }: { bestCount: number; goodCount: number; tailCount: number; grown: boolean }) {
+function FitOverlay({ bestCount, goodCount, tailCount }: { bestCount: number; goodCount: number; tailCount: number; grown: boolean }) {
   const plot = usePlotArea()
   if (!plot) return null
-  // 칸 구성: Best Fit + (꼬리 + `···` 칸)
-  const n = bestCount + (tailCount > 0 ? tailCount + 1 : 0)
+  // 칸 구성: Best Fit + Good Fit 꼬리
+  const n = bestCount + tailCount
   const slot = plot.width / Math.max(1, n)
   const labelY = plot.y - LABEL_GAP
   const right = plot.x + plot.width
   // 구분선: 마지막 Best Fit 막대와 첫 꼬리 막대 사이 (칸 경계)
   const dividerX = plot.x + bestCount * slot
-  const dotsX = plot.x + (bestCount + tailCount + 0.5) * slot
   return (
     <g pointerEvents="none">
       {/* Y축 제목: 맨 위 왼쪽 */}
@@ -322,12 +320,6 @@ function FitOverlay({ bestCount, goodCount, tailCount, grown }: { bestCount: num
           <line x1={dividerX} x2={dividerX} y1={labelY - LABEL_ASCENT} y2={plot.y + plot.height + 4} stroke="hsl(var(--foreground) / 0.35)" strokeDasharray="3 3" />
           <text x={dividerX - 10} y={labelY} textAnchor="end" fontSize={12} fontWeight={600} fill="hsl(var(--foreground))">Best Fit {bestCount}</text>
           <text x={dividerX + 10} y={labelY} fontSize={12} fill="hsl(var(--muted-foreground))">Good Fit {goodCount}</text>
-          <text
-            x={dotsX} y={plot.y + plot.height - 4} textAnchor="middle" fontSize={16} letterSpacing={3} fill="hsl(var(--muted-foreground))"
-            style={{ opacity: grown ? 1 : 0, transition: `opacity 500ms ${bestCount * 22 + 250 + TAIL_COUNT * 70 + 200}ms` }}
-          >
-            ···
-          </text>
         </>
       ) : (
         <text x={right} y={labelY} textAnchor="end" fontSize={12} fontWeight={600} fill="hsl(var(--foreground))">Best Fit {bestCount}</text>
@@ -366,7 +358,7 @@ function ChartTooltip({ item, result, bestItems }: { item: ACResultItem; result:
  * SpinX 해석 블록. 타이핑 중 높이가 바뀌어 차트가 흔들리지 않도록,
  * 같은 자리에 전문을 보이지 않게 깔아 높이를 미리 확보함 (두 층을 같은 칸에 겹침)
  */
-function ACFitInsight({ text, onAsk }: { text: string | null; onAsk: (prefill: string) => void }) {
+export function ACFitInsight({ text, onAsk, followUp = '#Curation Fit 차트 ', failText = '이 차트에 대한 SpinX 분석을 생성하지 못했습니다.' }: { text: string | null; onAsk: (prefill: string) => void; followUp?: string; failText?: string }) {
   if (!text) {
     return (
       <div className="pt-3 border-t border-[hsl(var(--border))]">
@@ -374,8 +366,8 @@ function ACFitInsight({ text, onAsk }: { text: string | null; onAsk: (prefill: s
           <SpinXSymbol size={13} motion="idle" title="" className="rotate-45 shrink-0" />
           <span className="text-[11px] font-semibold tracking-[0.02em] text-[hsl(var(--muted-foreground))]">SpinX for Ad Curator</span>
         </div>
-        <p className="m-0 text-[12.5px] leading-[1.65] text-[hsl(var(--muted-foreground))]">이 차트에 대한 SpinX 분석을 생성하지 못했습니다.</p>
-        <p className="m-0 text-[12px] leading-[1.65] text-[hsl(var(--muted-foreground))]">새로고침하거나 결과에 다시 들어오면 분석을 다시 시도합니다.</p>
+        {/* 실패 문구는 개행 없이 한 줄 */}
+        <p className="m-0 text-[12.5px] leading-[1.65] text-[hsl(var(--muted-foreground))]">{failText} 새로고침하거나 결과에 다시 들어오면 분석을 다시 시도합니다.</p>
       </div>
     )
   }
@@ -388,7 +380,7 @@ function ACFitInsight({ text, onAsk }: { text: string | null; onAsk: (prefill: s
       </div>
       {/* 실제 블록을 위에 겹침. `이어서 질문하기`는 아랫선 밖으로 넘침 */}
       <div className="absolute inset-x-0 top-0 min-w-0">
-        <BOSpinXInsight text={text} label="SpinX for Ad Curator" onAsk={onAsk} followUpQuestion="#Campaign Fit 차트 " />
+        <BOSpinXInsight text={text} label="SpinX for Ad Curator" onAsk={onAsk} followUpQuestion={followUp} />
       </div>
     </div>
   )

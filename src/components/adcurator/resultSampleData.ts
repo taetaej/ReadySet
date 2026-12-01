@@ -5,8 +5,9 @@
 import { boMediaData } from '../budgetoptimizer/constants'
 import { sampleACCurations } from './sampleData'
 import type { ACCuration, ACPurpose } from './types'
-import { classifyFit, selectAltCards, type ACFitProfile } from './resultUtils'
+import { classifyFit, selectAltCards, topPercent, type ACFitProfile } from './resultUtils'
 import type {
+  ACAltCard,
   ACAppliedCondition,
   ACAppliedTrait,
   ACAttributeKey,
@@ -637,6 +638,28 @@ function insightOf(p: ACFitProfile, ctx: Record<string, string>): string {
   return build([0], extras)
 }
 
+/** 결과 매체·상품 합계 상한 (Best Fit + Good Fit) */
+const AC_RESULT_MAX = 30
+/** Focus Picks SpinX 해석 샘플: 카드마다 왜 선정됐는지 한 문장. 실제로는 SpinX가 평가 축·근거 라벨로 작성 */
+function altInsightOf(cards: ACAltCard[], items: ACResultItem[], axes: ACEvalAxis[]): string {
+  const best = items.filter(i => i.group === 'best')
+  const name = (id: string) => axes.find(a => a.id === id)?.name ?? id
+  return cards.map(c => {
+    const it = items.find(i => i.id === c.itemId)!
+    const ranked = axes.map(a => ({ id: a.id, p: topPercent(it, a.id, best) })).sort((x, y) => x.p - y.p)
+    const strong = name(ranked[0].id)
+    const weak = ranked[ranked.length - 1]
+    if (c.kind === 'allRounder') return `All-Rounder는 가장 약한 ${name(weak.id)}에서도 Best Fit 상위 ${weak.p}% 안에 들어, 어느 평가 축에서도 크게 뒤처지지 않습니다.`
+    if (c.kind === 'industryFavorite') return c.stage === 1
+      ? `Industry Favorite은 같은 업종 집행 경험이 Best Fit 중 가장 많고, ${strong} 평가도 높습니다.`
+      : 'Industry Favorite은 같은 업종 집행 기록이 있는 매체·상품이 없어, 남은 것 중 적합도가 가장 높은 것을 골랐습니다.'
+    return c.stage === 1
+      ? `New Try는 같은 업종에서 덜 쓰였지만 ${strong} 평가가 높아 새롭게 시도해 볼 만합니다.`
+      : c.stage === 2
+        ? `New Try는 같은 업종 집행 기록을 확인할 수 없지만 ${strong} 평가가 높습니다.`
+        : 'New Try는 업종 집행 기준으로 고를 후보가 없어, 남은 것 중 적합도가 가장 높은 것을 골랐습니다.'
+  }).join(' ')
+}
 function buildResult(curation: ACCuration, variant: Variant): ACCurationResult {
   const spec = VARIANTS[variant]
   const rnd = mulberry32(curation.id * 7919 + variant.charCodeAt(0))
@@ -704,7 +727,8 @@ function buildResult(curation: ACCuration, variant: Variant): ACCurationResult {
   }
 
   const best = Array.from({ length: spec.bestCount }, (_, i) => make(i, 'best', i))
-  const good = Array.from({ length: spec.goodCount }, (_, j) => make(24 + j, 'good', j))
+  // 결과는 Best Fit + Good Fit 합계 최대 30개 (화면정의서 6.1)
+  const good = Array.from({ length: Math.min(spec.goodCount, AC_RESULT_MAX - spec.bestCount) }, (_, j) => make(24 + j, 'good', j))
   // 샘플 전제: 축 점수에 가중치가 포함되어 점수 합 = 종합 적합도. 변형별 모양에 맞춰 점수 합을 맞춤
   const top = spec.axisIds.length * 80
   best.forEach((it, i) => scaleTo(it.axisScores, top * shapeRatio(spec, i)))
@@ -729,6 +753,7 @@ function buildResult(curation: ACCuration, variant: Variant): ACCurationResult {
   const bestMatch = items.find(i => i.group === 'best' && i.rank === 1)!
 
   const altCards = selectAltCards(items)
+  const altInsight = !spec.insightOk ? null : altInsightOf(altCards, items, axes)
   const profile = classifyFit(items)
   const strongAxis = axes.slice().sort((a, b) => bestMatch.axisScores[b.id] - bestMatch.axisScores[a.id])[0].name
   const insight = !spec.insightOk ? null : insightOf(profile, { ...ctx, 강점축: strongAxis })
@@ -744,7 +769,10 @@ function buildResult(curation: ACCuration, variant: Variant): ACCurationResult {
     appliedConditions: spec.conditions,
     appliedTraits: spec.traits,
     insight,
+    altInsight,
     generatedAt: (curation.completedAt ?? curation.created).slice(0, 10),
+    // 샘플: 매월 1일 업데이트되는 매체·상품 리스트로 생성했다고 가정
+    poolUpdatedAt: `${(curation.completedAt ?? curation.created).slice(0, 7)}-01 09:00`,
   }
 }
 
