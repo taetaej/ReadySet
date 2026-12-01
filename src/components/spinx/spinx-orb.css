@@ -187,3 +187,30 @@
 .sx-orb[data-motion='active'] .sx-orb__eyes i { animation-duration: 1.8s; }
 @keyframes sx-orb-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.08); } }
 @media (prefers-reduced-motion: reduce) { .sx-orb__eyes i { animation: none; } .sx-orb__eyes { transition: none; } }
+
+/* 도깨비불 — flame 속성을 켠 오브만. 둥근 몸체를 물방울(끝이 뾰족한)로 바꿔 위로 길게 일렁이게 한다. 안쪽은 따뜻한 빛 */
+.sx-orb[data-flame='true'] { --blob-blend: normal; }
+.sx-orb[data-flame='true'] .sx-orb__body,
+.sx-orb[data-flame='true'][data-small='true'] .sx-orb__body {
+  inset: auto; left: 50%; top: 60%; width: 60%; height: 60%;
+  border-radius: 0 50% 50% 50%;
+  transform: translate(-50%, -50%) scale(0.9, 1.22) rotate(45deg);
+  -webkit-mask-image: none; mask-image: none;
+  filter: blur(calc(var(--s) * 0.014));
+  box-shadow: 0 0 calc(var(--s) * 0.1) color-mix(in srgb, var(--c1) 45%, transparent);
+  animation: sx-flame-flicker 2.2s ease-in-out infinite;
+}
+:root:not(.dark) .sx-orb[data-flame='true'] .sx-orb__body { background: radial-gradient(circle at 36% 64%, #fff6dc 0%, #ffcb94 24%, #ffa4c2 58%, #ff7aa6 100%); }
+.dark .sx-orb[data-flame='true'] .sx-orb__body { background: radial-gradient(circle at 36% 64%, #ffd9a0 0%, #ff9a62 22%, #ff4f8f 58%, color-mix(in srgb, var(--c3) 85%, #000) 100%); }
+.sx-orb[data-flame='true'] .sx-orb__halo { inset: -26% -22% -12% -22%; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; animation: sx-flame-glow 2.2s ease-in-out infinite; }
+.sx-orb[data-flame='true'] .sx-orb__eyes { top: 66%; width: 32%; height: 19%; }
+.sx-orb[data-flame='true'][data-small='true'] .sx-orb__eyes { width: 42%; height: 23%; }
+.sx-orb[data-flame='true'][data-motion='static'] .sx-orb__body { animation: none; }
+@keyframes sx-flame-flicker {
+  0%, 100% { border-radius: 0 50% 50% 50%; transform: translate(-50%, -50%) scale(0.9, 1.22) skewX(0deg) rotate(45deg); }
+  20% { border-radius: 8% 52% 49% 50%; transform: translate(-50%, -50.8%) scale(0.87, 1.28) skewX(5deg) rotate(41deg); }
+  45% { border-radius: 0 49% 52% 50%; transform: translate(-50%, -49.6%) scale(0.93, 1.17) skewX(-4deg) rotate(49deg); }
+  70% { border-radius: 10% 51% 50% 48%; transform: translate(-50%, -50.6%) scale(0.88, 1.26) skewX(3deg) rotate(43deg); }
+}
+@keyframes sx-flame-glow { 0%, 100% { transform: scale(1, 1); opacity: 0.55; } 50% { transform: scale(0.95, 1.1); opacity: 0.9; } }
+body.ws-with .sx-orb[data-flame='true'] { --c1: #ff3d7f; --c2: #ff9a62; --c3: #c2185b; --c4: #fff0e0; }

@@ -16,9 +16,11 @@ export interface SpinXOrbProps extends Omit<React.HTMLAttributes<HTMLSpanElement
   interactive?: boolean
   /** 눈을 단다 (WithSet 비서 얼굴). 포인터를 따라 보고 가끔 깜빡인다 */
   eyes?: boolean
+  /** 도깨비불 — 아래는 둥글고 위는 뾰족한 불꽃 모양으로 일렁인다 (WithSet 비서) */
+  flame?: boolean
 }
 
-export function SpinXOrb({ size = 48, motion = 'idle', title = 'SpinX', interactive = false, eyes = false, className = '', style, ...rest }: SpinXOrbProps) {
+export function SpinXOrb({ size = 48, motion = 'idle', title = 'SpinX', interactive = false, eyes = false, flame = false, className = '', style, ...rest }: SpinXOrbProps) {
   const ref = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
@@ -48,6 +50,7 @@ export function SpinXOrb({ size = 48, motion = 'idle', title = 'SpinX', interact
       className={`sx-orb ${className}`.trim()}
       data-motion={motion}
       data-small={size < 32 ? 'true' : 'false'}
+      data-flame={flame ? 'true' : undefined}
       role={title ? 'img' : undefined}
       aria-label={title || undefined}
       aria-hidden={title ? undefined : true}

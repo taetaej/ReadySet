@@ -67,10 +67,10 @@ export function WithSetHome() {
         {/* 1. 인사 · 브리핑 · 입력 */}
         <section className="gd-b-hello" aria-labelledby="gd-b-hi">
           <div className="gd-b-hero">
-            <SpinXOrb size={240} eyes interactive motion={input.trim() ? 'hover' : 'idle'} title="SpinX" />
+            <SpinXOrb size={240} eyes flame interactive motion={input.trim() ? 'hover' : 'idle'} title="SpinX" />
           </div>
           <div className="gd-b-who">
-            <SpinXOrb size={18} eyes motion="idle" title="" />
+            <SpinXOrb size={18} eyes flame motion="idle" title="" />
             <span><b>SpinX</b> · {brief.summary} · <span className="gd-num">{BRIEF_AT}</span></span>
           </div>
           <h1 id="gd-b-hi" className="gd-b-h1">{brief.hello}</h1>
@@ -109,7 +109,7 @@ export function WithSetHome() {
         {request && !dismissed && (
           <section className="gd-b-confirm" aria-labelledby="gd-b-link-h">
             <div className="gd-b-confirm-top">
-              <SpinXOrb size={14} eyes motion="static" title="" />
+              <SpinXOrb size={14} eyes flame motion="static" title="" />
               <h3 id="gd-b-link-h">‘{request.scenario.name}’과 대조할 캠페인을 골라 주세요</h3>
             </div>
             <p className="gd-b-confirm-d">
@@ -243,7 +243,7 @@ function Card({ c, flash, onLater, onRun }: { c: BriefCard; flash: boolean; onLa
       </div>
       <div className="gd-bc-h"><h3>{c.title}</h3><p className="gd-bc-sub">{c.sub}</p></div>
       <BriefChart chart={c.chart} />
-      <p className="gd-bc-sx"><SpinXOrb size={14} eyes motion="static" title="" /><span><strong>SpinX</strong> {c.sx}</span></p>
+      <p className="gd-bc-sx"><SpinXOrb size={14} eyes flame motion="static" title="" /><span><strong>SpinX</strong> {c.sx}</span></p>
       <div className="gd-bc-acts">
         {c.src && <span className="gd-bc-src gd-num">{c.src}</span>}
         <button type="button" className="gd-b-btn is-ghost" onClick={onLater}>나중에</button>
