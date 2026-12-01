@@ -88,7 +88,7 @@ export interface Assumption {
 export const ASSUMPTIONS: Record<string, Assumption> = {
   'WR-001-F3|S-201': {
     title: '컴퓨터 · IT 업종은 장기 연휴에 증액하면 클릭 단가가 올랐어요', metric: 'CPC', assumed: -8, found: 11, refLabel: '연휴 증액 분석',
-    sx: '증액폭을 키우기 전에 클릭 단가 상한부터 정하고 단계적으로 늘리는 편이 나아요.',
+    sx: '증액 8억에 CPC −8%를 가정하면 예상 클릭이 52만인데, 리포트대로 +11%면 약 43만으로 17% 줄어요. 증액 전에 클릭 단가 상한부터 정하길 권해요.',
     ask: '연휴 증액 분석을 갤럭시 2027 추석 프로모션 배분안에 대입해서 고쳐줘',
   },
 }
@@ -106,22 +106,26 @@ export interface Retrospective {
 export const RETROSPECTIVES: Retrospective[] = [
   {
     campaignId: 'C-301', metric: 'CTR', predicted: 1.45, actual: 1.12, asOf: '2026-11-03', source: 'BRIDGE',
-    sx: '같은 소재를 3주 넘게 쓰는 시나리오는 CTR 가정을 낮춰 잡는 게 좋겠어요.',
+    sx: '같은 소재를 3주 넘게 쓰는 시나리오는 CTR 가정을 15% 정도 낮춰 잡길 권해요. 지켜보는 시나리오에 반영할 기준으로 정리해 드릴게요.',
     ask: '소재 3주 이상 시나리오의 CTR 가정을 낮추는 기준을 정리해줘',
   },
 ]
-/** 맡겨 둔 일 — 채팅으로 맡긴 정기 작업(Workflow 실행 건) */
+/** 맡겨 둔 일 — 채팅으로 맡긴 정기 작업(Workflow 실행 건). 오늘 한 일과 오늘 할 일을 함께 보여 준다 */
 export interface TaskDef {
   id: string
   at: string
   name: string
   cond: string
-  /** find = 새 분석 카드 · review = 예측 회고 카드 · wait = 아직 실행 전 */
-  result: 'find' | 'review' | 'wait'
+  kind: 'alert' | 'retro' | 'check' | 'promo'
+  /** done = 오늘 이미 실행 · planned = 오늘 뒤에 실행 · wait = 다른 날 실행 */
+  status: 'done' | 'planned' | 'wait'
+  /** 오늘 할 일일 때 SpinX가 하는 일 (한 구절) */
+  plan?: string
   internalOnly?: boolean
 }
 export const TASKS: TaskDef[] = [
-  { id: 'T-1', at: '08:00', name: '새 리포트 알림', cond: '지켜보는 시나리오와 맞을 때', result: 'find' },
-  { id: 'T-2', at: '09:00', name: '주간 예측 회고', cond: '매주 월 · 지켜보는 캠페인', result: 'review' },
-  { id: 'T-3', at: '12/1', name: '다음 달 매체 프로모션', cond: '매월 1일 · 시나리오와 겹치는 것만', result: 'wait', internalOnly: true },
+  { id: 'T-1', at: '08:00', name: '새 리포트 알림', cond: '매일 · 지켜보는 시나리오와 맞을 때', kind: 'alert', status: 'done' },
+  { id: 'T-2', at: '09:00', name: '주간 예측 회고', cond: '매주 수 · 지켜보는 캠페인', kind: 'retro', status: 'done' },
+  { id: 'T-3', at: '14:00', name: '근거 리포트 점검', cond: '매일 · 시작이 가까운 시나리오', kind: 'check', status: 'planned', plan: '시작이 가까운 시나리오의 근거 리포트 날짜를 다시 볼게요' },
+  { id: 'T-4', at: '12/1', name: '다음 달 매체 프로모션', cond: '매월 1일 · 시나리오와 겹치는 것만', kind: 'promo', status: 'wait', internalOnly: true },
 ]

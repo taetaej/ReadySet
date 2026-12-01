@@ -35,7 +35,7 @@ export const POLICY = {
   /** 맵에서 "이번 주 새 연결"로 보는 기간 */
   newLinkDays: 7,
 }
-export const BRIEF_AT = '08:12'
+export const BRIEF_AT = '09:12'
 export type CardKind = 'find' | 'promo' | 'check' | 'review'
 export type Chart =
   | { type: 'vs'; metric: string; rows: { label: string; value: number; solid: boolean }[] }
@@ -55,6 +55,8 @@ export interface BriefCard {
   flag?: string
   side?: string
   title: string
+  /** 제목 아래 한 줄 — 어떤 시나리오 · 캠페인 얘기인지 */
+  sub: string
   chart: Chart
   sx: string
   actionLabel: string
@@ -69,8 +71,11 @@ export interface BriefTask {
   at: string
   name: string
   cond: string
-  state: 'done' | 'wait'
+  state: 'done' | 'planned' | 'wait'
   result: string
+  /** 오늘 할 일 — 무엇을 할지 */
+  todo?: string
+  plan?: string
   /** 결과가 이어지는 카드 */
   cardId?: string
 }
@@ -84,6 +89,10 @@ export interface Briefing {
   restLine: string
   watchingScenarios: number
   tasks: BriefTask[]
+  /** 브리핑 문장 끝에 붙는 맡겨 둔 일 한 문장 */
+  taskStory: string
+  /** 맡겨 둔 일 목록 위 한 줄 */
+  taskSummary: string
 }
 // ─────────────────────────────────────────────
 // 작은 도구
@@ -138,6 +147,8 @@ export function campaignRequest(viewer: Viewer) {
 // ─────────────────────────────────────────────
 const slotName = (s: Scenario) => findSlot(s.slotId)?.advertiser ?? ''
 const listTarget = (names: string[]) => (names.length === 1 ? names[0] : `${names[0]} 외 ${names.length - 1}개`)
+const signedPct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}%`
+const scenarioLine = (s: Scenario) => `${s.name} · ${fmtMD(s.start)}~${fmtMD(s.end)} · ${s.budgetChange === 'increase' ? '증액 ' : '총예산 '}${s.budget}억`
 function findCards(viewer: Viewer, watched: Scenario[]): BriefCard[] {
   const out: BriefCard[] = []
   visibleReports(viewer).filter(r => daysBetween(r.publishedAt, TODAY) <= POLICY.newDays).forEach(r => r.findings.forEach(f => {
@@ -148,10 +159,10 @@ function findCards(viewer: Viewer, watched: Scenario[]): BriefCard[] {
     out.push({
       id: `c-${f.id}`, kind: 'find', slotIds: [...new Set(hit.map(s => s.slotId))], scenarioIds: hit.map(s => s.id), reportId: r.id, findingId: f.id,
       tag: '새 분석', meta: `${r.series} ${r.issue} · ${fmtMD(r.publishedAt)}`, flag: r.audienceLevel === 'internal' ? '임직원' : viewer === 'external' ? '공개' : undefined,
-      title: a.title,
+      title: a.title, sub: scenarioLine(hit[0]) + (hit.length > 1 ? ` 외 ${hit.length - 1}개` : ''),
       chart: { type: 'vs', metric: a.metric, rows: [{ label: '내 가정', value: a.assumed, solid: false }, { label: '리포트 발견', value: a.found, solid: true }] },
       sx: a.sx, actionLabel: '시나리오에 대입', ask: a.ask, chip: `${a.refLabel} 대입`,
-      story: { before: `${whenText(r.publishedAt)} 올라온 `, ref: a.refLabel, after: `${iGa(a.refLabel)} ${listTarget(hit.map(s => s.name))}의 가정과 달라요.` },
+      story: { before: `${whenText(r.publishedAt)} 올라온 `, ref: a.refLabel, after: `${iGa(a.refLabel)} ${listTarget(hit.map(s => s.name))}의 가정과 달라요. ${a.metric}${eunNeun(a.metric)} ${signedPct(a.assumed)}로 봤는데 리포트는 ${signedPct(a.found)}예요.` },
     })
   }))
   return out
@@ -166,16 +177,21 @@ function promoCards(viewer: Viewer, watched: Scenario[]): BriefCard[] {
     const to = n.effectiveTo ?? new Date(ms(n.effectiveFrom) + 30 * DAY).toISOString().slice(0, 10)
     const inWindow = hit.filter(s => ms(s.start) <= ms(to) && ms(n.effectiveFrom) <= ms(s.end))
     if (!inWindow.length) return
-    const minShare = Math.min(...inWindow.map(s => s.mediaMix.find(m => m.media === n.media)?.share ?? 0))
-    const ref = `${n.media} ${n.title.replace(/^[^,]+,\s*/, '')}`
+    const share = (s: Scenario) => s.mediaMix.find(m => m.media === n.media)?.share ?? 0
+    const amount = (s: Scenario) => Math.round(s.budget * share(s)) / 100
+    const top = [...inWindow].sort((a, b) => amount(b) - amount(a))[0]
+    const minShare = Math.min(...inWindow.map(share))
+    const short = n.title.replace(/^[^,]+,\s*/, '')
+    const ref = `${n.media} ${short}`
     out.push({
       id: `c-${n.id}`, kind: 'promo', slotIds: [...new Set(inWindow.map(s => s.slotId))], scenarioIds: inWindow.map(s => s.id),
       tag: '매체 소식', meta: `${n.media} · ${fmtMD(n.publishedAt)}`, flag: n.audienceLevel === 'internal' ? '임직원' : undefined,
-      title: `${n.title.replace(/^[^,]+,\s*/, '')} 소식이 지켜보는 시나리오 ${inWindow.length}개와 겹쳐요`,
-      chart: { type: 'cal', from: n.effectiveFrom, to, lanes: [{ label: n.title.replace(/^[^,]+,\s*/, ''), start: n.effectiveFrom, end: to, promo: true }, ...inWindow.slice(0, 3).map(s => ({ label: s.name, start: s.start, end: s.end }))] },
-      sx: `${inWindow.length}개 시나리오 모두 ${n.media} 비중이 ${minShare}% 이상이라 적용 대상이에요.`,
-      actionLabel: '반영한 초안 보기', ask: `${ref} 소식을 반영한 시나리오 초안 만들어줘`, chip: '프로모션 반영 초안',
-      story: { before: '', ref, after: `${eunNeun(ref)} 지켜보는 시나리오 ${inWindow.length}개와 기간이 겹쳐요.` },
+      title: `${short}, 지켜보는 시나리오 ${inWindow.length}개와 기간이 겹쳐요`,
+      sub: `${fmtMD(n.effectiveFrom)}~${fmtMD(to)} 적용 · ${n.summary}`,
+      chart: { type: 'cal', from: n.effectiveFrom, to, lanes: [{ label: short, start: n.effectiveFrom, end: to, promo: true }, ...inWindow.slice(0, 3).map(s => ({ label: `${s.name} · ${n.media} ${share(s)}%`, start: s.start, end: s.end }))] },
+      sx: `${inWindow.length}개 시나리오 모두 ${n.media} 비중이 ${minShare}% 이상이에요. ${top.name}에 ${n.media} ${amount(top)}억이 잡혀 있어 가장 먼저 반영해 볼 만해요. 적용 조건은 매체 담당자 확인이 필요해요.`,
+      actionLabel: '반영한 초안 보기', ask: `${ref} 소식을 ${top.name}에 반영한 시나리오 초안 만들어줘`, chip: '프로모션 반영 초안',
+      story: { before: '', ref, after: `${eunNeun(ref)} 시나리오 ${inWindow.length}개와 ${fmtMD(n.effectiveFrom)}~${fmtMD(to)} 기간이 겹쳐요. ${n.media} ${amount(top)}억이 잡힌 ${top.name}이 가장 커요.` },
       score: inWindow.length * 10 + (n.audienceLevel === 'internal' ? 1 : 0), from: n.effectiveFrom,
     })
   })
@@ -194,16 +210,17 @@ function checkCards(viewer: Viewer, watched: Scenario[]): BriefCard[] {
     const fresh = evidence.filter(e => e.age <= POLICY.staleDays).slice(-1)
     const rows = [...stale.slice(0, 2), ...fresh]
     const evidenceIds = new Set(evidence.map(e => e.r.id))
-    const stalest = stale[0].r
-    const newer = reports.find(r => r.theme === stalest.theme && !evidenceIds.has(r.id) && daysBetween(r.publishedAt, TODAY) <= POLICY.newDays)
+    const oldest = stale[0]
+    const newer = reports.find(r => r.theme === oldest.r.theme && !evidenceIds.has(r.id) && daysBetween(r.publishedAt, TODAY) <= POLICY.newDays)
     out.push({
       id: `c-check-${s.id}`, kind: 'check', slotIds: [s.slotId], scenarioIds: [s.id],
       tag: '시나리오 점검', meta: `${slotName(s)} · ${s.name}`, side: `${fmtMD(s.start)} 시작`,
-      title: '곧 시작하는데 근거 리포트가 오래됐어요',
+      title: `시작까지 ${left}일, 근거 리포트 ${stale.length}건이 석 달을 넘었어요`,
+      sub: `${s.name} · ${fmtMD(s.start)}~${fmtMD(s.end)} · 총예산 ${s.budget}억 · 근거 리포트 ${evidence.length}건`,
       chart: { type: 'age', rows: rows.map(e => ({ label: e.r.subtitle, text: ageText(e.age), ratio: Math.max(0.06, Math.min(1, e.age / 180)), stale: e.age > POLICY.staleDays })) },
-      sx: newer ? '같은 주제의 새 리포트가 이번 주에 나왔어요. 바꿔도 결론이 같은지 볼게요.' : '근거를 최신 리포트로 바꿔도 결론이 같은지 볼게요.',
+      sx: `가장 오래된 근거는 ‘${oldest.r.subtitle}’(${ageText(oldest.age)} 전)예요. ${newer ? `같은 주제의 새 리포트 ‘${newer.subtitle}’(${fmtMD(newer.publishedAt)})로 바꿔도 결론이 같은지 볼게요.` : '최신 리포트로 바꿔도 결론이 같은지 볼게요.'}`,
       actionLabel: '근거 다시 확인', ask: `${s.name} 근거를 최신 리포트로 바꿔서 다시 확인해줘`, chip: '근거 다시 확인',
-      story: { before: '', ref: s.name, after: `${eunNeun(s.name)} ${fmtMD(s.start)}에 시작하는데 근거 리포트가 오래됐어요.` },
+      story: { before: '', ref: s.name, after: `${eunNeun(s.name)} ${fmtMD(s.start)}에 시작하는데 근거 리포트 ${stale.length}건이 석 달을 넘었어요.` },
       stale: stale.length,
     })
   })
@@ -215,14 +232,16 @@ function reviewCards(campaigns: Campaign[]): BriefCard[] {
     if (!c) return []
     const diff = Math.round(((rt.actual - rt.predicted) / rt.predicted) * 100)
     const max = Math.max(rt.predicted, rt.actual)
-    const dir = diff < 0 ? '낮았어요' : '높았어요'
+    const lower = diff < 0
+    const day = daysBetween(c.start, rt.asOf) + 1
     return [{
       id: `c-review-${c.id}`, kind: 'review' as const, slotIds: [c.slotId], scenarioIds: [],
       tag: '예측 회고', meta: `${c.name} · ${c.media}`, flag: '실측',
-      title: `${rt.metric}이 예측보다 ${Math.abs(diff)}% ${dir}`,
+      title: `${rt.metric}이 예측(${rt.predicted.toFixed(2)}%)보다 ${Math.abs(diff)}% ${lower ? '낮은' : '높은'} ${rt.actual.toFixed(2)}%예요`,
+      sub: `집행 ${day}일차 · 집행액 ${c.spend}억 · ${c.media}`,
       chart: { type: 'pr' as const, metric: rt.metric, rows: [{ label: '예측', text: `${rt.predicted.toFixed(2)}%`, ratio: rt.predicted / max * 0.97, solid: false }, { label: '실측', text: `${rt.actual.toFixed(2)}%`, ratio: rt.actual / max * 0.97, solid: true }] },
       sx: rt.sx, actionLabel: '가정 기준 만들기', ask: rt.ask, chip: `${rt.metric} 가정 기준 만들기`, src: `${rt.source} · ${fmtMD(rt.asOf)} 기준`,
-      story: { before: '', ref: c.name, after: ` 캠페인은 ${rt.metric}이 예측보다 ${Math.abs(diff)}% ${dir}.` },
+      story: { before: '', ref: c.name, after: ` 캠페인은 집행 ${day}일차에 ${rt.metric}이 예측보다 ${Math.abs(diff)}% ${lower ? '낮아요' : '높아요'}.` },
     }]
   })
 }
@@ -263,20 +282,25 @@ export function buildBriefing(viewer: Viewer): Briefing {
   const rest = [restS > 0 && `시나리오 ${restS}개`, restC > 0 && `캠페인 ${restC}건`].filter(Boolean).join(' · ')
   const restLine = rest ? `나머지 ${rest}${eunNeun(rest)} 평소와 같아요` : ''
   const find = cards.find(c => c.kind === 'find'), review = cards.find(c => c.kind === 'review')
+  const soon = scenarios.filter(s => { const d = daysBetween(TODAY, s.start); return d >= 0 && d <= POLICY.checkWithinDays }).length
   const tasks: BriefTask[] = TASKS.filter(t => !t.internalOnly || viewer === 'internal').map(t => {
-    if (t.result === 'find') {
+    const base = { id: t.id, at: t.at, name: t.name, cond: t.cond }
+    if (t.kind === 'alert') {
       const n = cards.filter(c => c.kind === 'find').length
-      return { id: t.id, at: t.at, name: t.name, cond: t.cond, state: 'done' as const, result: n ? `${n}건 맞음` : '맞는 것 없음', cardId: find?.id }
+      return { ...base, state: 'done' as const, result: n ? `${n}건 맞음` : '맞는 것 없음', cardId: find?.id }
     }
-    if (t.result === 'review') {
-      return { id: t.id, at: t.at, name: t.name, cond: t.cond, state: 'done' as const, result: review ? '1건 벗어남' : '예측과 비슷해요', cardId: review?.id }
-    }
-    return { id: t.id, at: t.at, name: t.name, cond: t.cond, state: 'wait' as const, result: '대기' }
+    if (t.kind === 'retro') return { ...base, state: 'done' as const, result: review ? '1건 벗어남' : '예측과 비슷해요', cardId: review?.id }
+    if (t.kind === 'check') return { ...base, state: 'planned' as const, result: '예정', todo: `${t.plan} · 대상 ${soon}개`, plan: t.plan }
+    return { ...base, state: 'wait' as const, result: '대기' }
   })
+  const done = tasks.filter(t => t.state === 'done').length
+  const planned = tasks.filter(t => t.state === 'planned')
+  const taskStory = `맡겨 주신 일은 ${done}건을 마쳤고${planned.length ? `, ${planned.map(t => `${t.at}에 ${t.plan}`).join(' · ')}` : ''}.`
+  const taskSummary = `오늘 ${done}건을 마쳤고${planned.length ? ` ${planned.length}건이 남았어요` : ''}.`
   return {
     person, summary, hello: `좋은 아침이에요, ${person.name}님`, cards,
     stories: cards.slice(0, 2).map(c => c.story),
-    hasRest: !!restLine, restLine, watchingScenarios: scenarios.length, tasks,
+    hasRest: !!restLine, restLine, watchingScenarios: scenarios.length, tasks, taskStory, taskSummary,
   }
 }
 export const taskCount = (viewer: Viewer) => TASKS.filter(t => !t.internalOnly || viewer === 'internal').length

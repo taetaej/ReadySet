@@ -82,7 +82,8 @@ export function WithSetHome() {
                 {s.after}
               </span>
             ))}
-            {brief.hasRest && <>{stories.length > 0 && ' '}<span className="gd-b-rest">나머지 시나리오와 캠페인은 평소와 같아요.</span></>}
+            {' '}{brief.taskStory}
+            {brief.hasRest && <>{' '}<span className="gd-b-rest">나머지 시나리오와 캠페인은 평소와 같아요.</span></>}
             {!stories.length && !brief.hasRest && <span className="gd-b-rest">오늘은 따로 챙길 게 없어요.</span>}
           </p>
           <div className="gd-b-ask">
@@ -151,13 +152,17 @@ export function WithSetHome() {
               <h2 id="gd-b-tasks-h">맡겨 둔 일</h2>
               <button type="button" className="gd-b-link" onClick={() => navigate('/withset/tasks')}>관리 →</button>
             </div>
-            <ol className="gd-b-tasks">
+            <p className="gd-b-task-sum">{brief.taskSummary}</p>
+          <ol className="gd-b-tasks">
               {brief.tasks.map(t => (
                 <li key={t.id}>
                   <time className="gd-num">{t.at}</time>
-                  <div><span className="gd-b-task-t">{t.name}</span><span className="gd-b-task-s">{t.cond}</span></div>
-                  {t.state === 'wait' || !t.cardId
-                    ? <span className={`gd-b-res ${t.state === 'wait' ? 'is-wait' : ''}`}>{t.result}</span>
+                  <div>
+                    <span className="gd-b-task-t">{t.name}</span><span className="gd-b-task-s">{t.cond}</span>
+                    {t.todo && <span className="gd-b-task-todo">{t.todo}</span>}
+                  </div>
+                  {t.state !== 'done' || !t.cardId
+                    ? <span className={`gd-b-res ${t.state === 'done' ? '' : 'is-wait'}`}>{t.result}</span>
                     : <button type="button" className="gd-b-res" onClick={() => go(t.cardId)}>{t.result}</button>}
                 </li>
               ))}
@@ -229,7 +234,7 @@ function Card({ c, flash, onLater, onRun }: { c: BriefCard; flash: boolean; onLa
         <span><b>{c.tag}</b>{c.meta}</span>
         {c.side ? <span className="gd-num">{c.side}</span> : c.flag && <span className="gd-b-flag">{c.flag}</span>}
       </div>
-      <h3>{c.title}</h3>
+      <div className="gd-bc-h"><h3>{c.title}</h3><p className="gd-bc-sub">{c.sub}</p></div>
       <BriefChart chart={c.chart} />
       <p className="gd-bc-sx"><SpinXOrb size={14} eyes motion="static" title="" /><span><strong>SpinX</strong> {c.sx}</span></p>
       <div className="gd-bc-acts">
