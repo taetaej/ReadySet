@@ -1348,3 +1348,20 @@ button.gd-b-res:hover { color: hsl(var(--foreground)); }
 .dark .gd-b-composer, .dark .gd-b-confirm, .dark .gd-bc, .dark .gd-b-imap { background: hsl(var(--card) / 0.35); }
 .gd-bc-cal-b:not(.is-promo) { background: hsl(var(--card) / 0.4); }
 @media (max-width: 680px) { .gd-b-hero { width: min(200px, 56vw); height: min(200px, 56vw); } .gd-b-story { text-align: left; } }
+
+/* ═════════ v4.2 — 넓게 쓰기: 오늘 살펴볼 것 | 맡겨 둔 일 ═════════ */
+.gd-b { max-width: 1160px; }
+.gd-b-hello, .gd-b-confirm { width: 100%; max-width: 760px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
+.gd-b-main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; align-items: start; }
+.gd-b-main > section { min-width: 0; }
+.gd-b-side { position: sticky; top: 24px; }
+.gd-b-side .gd-b-tasks li { grid-template-columns: 44px minmax(0, 1fr); gap: 4px 10px; padding: 12px 2px; }
+.gd-b-side .gd-b-task-s { display: block; margin-left: 0; margin-top: 1px; }
+.gd-b-side .gd-b-tasks li > :last-child { grid-column: 2; margin-top: 2px; }
+@media (max-width: 1100px) {
+  .gd-b-main { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .gd-b-side { position: static; }
+}
+
+.gd-b { gap: 44px; padding-top: 40px; }
+.gd-b-hero { width: 208px; height: 208px; }

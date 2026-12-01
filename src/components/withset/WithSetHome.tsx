@@ -128,41 +128,42 @@ export function WithSetHome() {
             {picked && <p className="gd-b-ok" role="status">지켜보기 시작했어요. 매주 월요일 예측 회고에 넣을게요.</p>}
           </section>
         )}
-        {/* 3. 오늘 살펴볼 것 */}
-        <section aria-labelledby="gd-b-today">
-          <div className="gd-b-head">
-            <h2 id="gd-b-today">오늘 살펴볼 것<span className="gd-b-count gd-num">{cards.length}</span></h2>
-          </div>
-          {cards.length > 0 ? (
-            <div className="gd-b-cards">
-              {cards.map(c => <Card key={c.id} c={c} flash={flash === c.id}
-                onLater={() => { setLater(s => new Set(s).add(c.id)); say('내일 아침에 다시 보여드릴게요') }}
-                onRun={() => start(c.ask, c.id)} />)}
+        {/* 3~4. 오늘 살펴볼 것 · 맡겨 둔 일 — 넓은 화면에서는 나란히 */}
+        <div className="gd-b-main">
+          <section aria-labelledby="gd-b-today">
+            <div className="gd-b-head">
+              <h2 id="gd-b-today">오늘 살펴볼 것<span className="gd-b-count gd-num">{cards.length}</span></h2>
             </div>
-          ) : <p className="gd-b-empty">오늘 살펴볼 것을 모두 확인했어요.</p>}
-          <div className="gd-b-quiet">
-            <span>{brief.restLine || '지켜보는 대상이 모두 위 카드에 있어요'}</span>
-            <button type="button" className="gd-b-link" onClick={() => navigate('/withset/tasks')}>지켜보는 목록 →</button>
-          </div>
-        </section>
-        {/* 4. 맡겨 둔 일 */}
-        <section aria-labelledby="gd-b-tasks-h">
-          <div className="gd-b-head">
-            <h2 id="gd-b-tasks-h">맡겨 둔 일</h2>
-            <button type="button" className="gd-b-link" onClick={() => navigate('/withset/tasks')}>관리 →</button>
-          </div>
-          <ol className="gd-b-tasks">
-            {brief.tasks.map(t => (
-              <li key={t.id}>
-                <time className="gd-num">{t.at}</time>
-                <div><span className="gd-b-task-t">{t.name}</span><span className="gd-b-task-s">{t.cond}</span></div>
-                {t.state === 'wait' || !t.cardId
-                  ? <span className={`gd-b-res ${t.state === 'wait' ? 'is-wait' : ''}`}>{t.result}</span>
-                  : <button type="button" className="gd-b-res" onClick={() => go(t.cardId)}>{t.result}</button>}
-              </li>
-            ))}
-          </ol>
-        </section>
+            {cards.length > 0 ? (
+              <div className="gd-b-cards">
+                {cards.map(c => <Card key={c.id} c={c} flash={flash === c.id}
+                  onLater={() => { setLater(s => new Set(s).add(c.id)); say('내일 아침에 다시 보여드릴게요') }}
+                  onRun={() => start(c.ask, c.id)} />)}
+              </div>
+            ) : <p className="gd-b-empty">오늘 살펴볼 것을 모두 확인했어요.</p>}
+            <div className="gd-b-quiet">
+              <span>{brief.restLine || '지켜보는 대상이 모두 위 카드에 있어요'}</span>
+              <button type="button" className="gd-b-link" onClick={() => navigate('/withset/tasks')}>지켜보는 목록 →</button>
+            </div>
+          </section>
+          <section aria-labelledby="gd-b-tasks-h" className="gd-b-side">
+            <div className="gd-b-head">
+              <h2 id="gd-b-tasks-h">맡겨 둔 일</h2>
+              <button type="button" className="gd-b-link" onClick={() => navigate('/withset/tasks')}>관리 →</button>
+            </div>
+            <ol className="gd-b-tasks">
+              {brief.tasks.map(t => (
+                <li key={t.id}>
+                  <time className="gd-num">{t.at}</time>
+                  <div><span className="gd-b-task-t">{t.name}</span><span className="gd-b-task-s">{t.cond}</span></div>
+                  {t.state === 'wait' || !t.cardId
+                    ? <span className={`gd-b-res ${t.state === 'wait' ? 'is-wait' : ''}`}>{t.result}</span>
+                    : <button type="button" className="gd-b-res" onClick={() => go(t.cardId)}>{t.result}</button>}
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
         {/* 5. WithSet 전체 */}
         <div className="gd-b-zone" role="separator">WithSet 전체</div>
         <section aria-labelledby="gd-b-map-h" className="gd-b-mapsec">
