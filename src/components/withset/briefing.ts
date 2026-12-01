@@ -6,7 +6,7 @@ import {
   findScenario, findSlot, reportOf,
 } from './withsetData'
 import {
-  PEOPLE, SCENARIO_META, WATCHES, ASSUMPTIONS, RETROSPECTIVES, TASKS, CAMPAIGN_REQUEST, findCampaign,
+  PEOPLE, SCENARIO_META, WATCHES, FINDING_NOTES, RETROSPECTIVES, CAMPAIGN_LINKS, TASKS, CAMPAIGN_REQUEST, findCampaign,
   type Person, type Campaign,
 } from './briefingData'
 // ─────────────────────────────────────────────
@@ -25,7 +25,7 @@ export const POLICY = {
   /** 한 Slot이 브리핑을 독차지하지 않도록 */
   cardsPerSlot: 3,
   /** 유형별 상한 (예측 회고는 하루 1장) */
-  cardsPerKind: { find: 2, promo: 1, check: 1, review: 1 } as Record<CardKind, number>,
+  cardsPerKind: { find: 1, promo: 1, check: 1, review: 1 } as Record<CardKind, number>,
   /** 새 리포트 · 소식으로 보는 기간 */
   newDays: 14,
   /** 근거 리포트가 오래됐다고 보는 기준 */
@@ -102,7 +102,6 @@ const ms = (d: string) => new Date(`${d}T00:00:00`).getTime()
 export const daysBetween = (from: string, to: string) => Math.round((ms(to) - ms(from)) / DAY)
 const batchim = (w: string) => { const c = w.trim().charCodeAt(w.trim().length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0 }
 const eunNeun = (w: string) => (batchim(w) ? '은' : '는')
-const gwa = (w: string) => (batchim(w) ? '과' : '와')
 const iGa = (w: string) => (batchim(w) ? '이' : '가')
 const ageText = (days: number) => (days <= 0 ? '오늘' : days === 1 ? '어제' : days < 30 ? `${days}일` : `${Math.round(days / 30)}개월`)
 const whenText = (date: string) => { const d = daysBetween(date, TODAY); return d <= 0 ? '오늘' : d === 1 ? '어제' : `${fmtMD(date)}에` }
@@ -134,14 +133,19 @@ export function watchTargets(viewer: Viewer) {
   const campaigns = mine.filter(w => w.kind === 'campaign').map(w => findCampaign(w.refId)).filter((c): c is Campaign => !!c && canWatchCampaign(c, p))
   return { person: p, scenarios, paused, campaigns }
 }
-/** 캠페인 확인 요청 — 아직 지켜보지 않는 후보만, 권한 있는 광고주 안에서 */
+/** 캠페인 확인 요청 — 맡긴 시나리오와 대조할 캠페인을, 해당 광고주의 광고계정에서 찾은 집행 중 후보로 묻는다 */
 export function campaignRequest(viewer: Viewer) {
   const p = PEOPLE[viewer]
-  if (!hasSlot(p, CAMPAIGN_REQUEST.slotId)) return null
-  const watched = new Set(WATCHES.filter(w => w.userId === p.id && w.kind === 'campaign').map(w => w.refId))
-  const candidates = CAMPAIGN_REQUEST.candidateIds.map(findCampaign).filter((c): c is Campaign => !!c && !watched.has(c.id))
-  if (candidates.length < 1) return null
-  return { query: CAMPAIGN_REQUEST.query, advertiser: findSlot(CAMPAIGN_REQUEST.slotId)?.advertiser ?? '', candidates }
+  const scenario = findScenario(CAMPAIGN_REQUEST.scenarioId)
+  if (!scenario || !hasSlot(p, scenario.slotId)) return null
+  const linked = new Set(Object.keys(CAMPAIGN_LINKS))
+  const candidates = CAMPAIGN_REQUEST.candidateIds.map(findCampaign).filter((c): c is Campaign => !!c && !linked.has(c.id))
+  if (!candidates.length) return null
+  return {
+    query: CAMPAIGN_REQUEST.query, scenario, advertiser: findSlot(scenario.slotId)?.advertiser ?? '',
+    scenarioLine: `${scenario.solution} 시나리오 · ${scenario.kpi} 기준 · 총예산 ${scenario.budget}억 · ${fmtMD(scenario.start)}~${fmtMD(scenario.end)} · ${scenario.summary}`,
+    candidates: candidates.map(c => ({ ...c, sameBudget: c.budget === scenario.budget })),
+  }
 }
 // ─────────────────────────────────────────────
 // 후보 카드 만들기
@@ -149,23 +153,34 @@ export function campaignRequest(viewer: Viewer) {
 const slotName = (s: Scenario) => findSlot(s.slotId)?.advertiser ?? ''
 const listTarget = (names: string[]) => (names.length === 1 ? names[0] : `${names[0]} 외 ${names.length - 1}개`)
 const scenarioLine = (s: Scenario) => `${s.name} · ${fmtMD(s.start)}~${fmtMD(s.end)} · ${s.budgetChange === 'increase' ? '증액 ' : '총예산 '}${s.budget}억`
+/** 시나리오 조건에 바로 해당하는 새 발견. 모델이 낸 예측값을 판단하지 않고, 해당 조건과 리포트가 관찰한 변화를 함께 보여 준다 */
 function findCards(viewer: Viewer, watched: Scenario[]): BriefCard[] {
-  const out: BriefCard[] = []
+  const out: (BriefCard & { score: number })[] = []
+  const unit: Record<string, string> = { 클릭: 'CPC', 조회: 'CPV', 노출: 'CPM' }
   visibleReports(viewer).filter(r => daysBetween(r.publishedAt, TODAY) <= POLICY.newDays).forEach(r => r.findings.forEach(f => {
-    // 시나리오 예상값과 리포트 결과가 갈라지는 시나리오만 — 같은 발견은 시나리오가 여럿이어도 1장
-    const hit = watched.filter(s => linkFinding(f, s) && ASSUMPTIONS[`${f.id}|${s.id}`])
+    if (f.strength !== 'direct' || !f.metrics.length) return
+    const hit = watched.map(s => ({ s, l: linkFinding(f, s) })).filter((x): x is { s: Scenario; l: Link } => !!x.l)
     if (!hit.length) return
-    const a = ASSUMPTIONS[`${f.id}|${hit[0].id}`]
+    const first = hit[0]
+    const note = FINDING_NOTES[f.id]
+    const refLabel = note?.refLabel ?? r.subtitle
+    const reasons = first.l.reasons.map(x => x.replace(/\s*\(.*\)/, ''))
+    // 시나리오 KPI에 맞는 지표(클릭 → CPC)를 짚고, 없으면 첫 지표
+    const focus = f.metrics.find(m => m.label === unit[first.s.kpi]) ?? f.metrics[0]
+    const move = `${focus.label}${iGa(focus.label)} ${Math.abs(Math.round(focus.change))}% ${focus.change < 0 ? '내렸어요' : '올랐어요'}`
     out.push({
-      id: `c-${f.id}`, kind: 'find', slotIds: [...new Set(hit.map(s => s.slotId))], scenarioIds: hit.map(s => s.id), reportId: r.id, findingId: f.id,
+      id: `c-${f.id}`, kind: 'find', slotIds: [...new Set(hit.map(x => x.s.slotId))], scenarioIds: hit.map(x => x.s.id), reportId: r.id, findingId: f.id,
       tag: '새 분석', meta: `${r.series} ${r.issue} · ${fmtMD(r.publishedAt)}`, flag: r.audienceLevel === 'internal' ? '임직원' : viewer === 'external' ? '공개' : undefined,
-      title: a.title, sub: scenarioLine(hit[0]) + (hit.length > 1 ? ` 외 ${hit.length - 1}개` : ''),
-      chart: { type: 'vs', metric: a.metric, rows: [{ label: '배분안 예상', value: a.assumed, solid: false }, { label: '리포트 결과', value: a.found, solid: true }] },
-      sx: a.sx, actionLabel: '시나리오에 대입', ask: a.ask, chip: `${a.refLabel} 대입`,
-      story: { before: `${whenText(r.publishedAt)} 올라온 `, ref: a.refLabel, after: `${iGa(a.refLabel)} ${listTarget(hit.map(s => s.name))}${gwa(listTarget(hit.map(s => s.name)))} 달라요. ${a.metric}${iGa(a.metric)} ${Math.abs(a.assumed)}% ${a.assumed < 0 ? '내려간다고' : '오른다고'} 계산했는데 리포트에서는 ${Math.abs(a.found)}% ${a.found < 0 ? '내렸어요' : '올랐어요'}.` },
+      title: note?.title ?? f.title,
+      sub: `${scenarioLine(first.s)}${hit.length > 1 ? ` 외 ${hit.length - 1}개` : ''}`,
+      chart: { type: 'vs', metric: '리포트에서 관찰한 변화', rows: f.metrics.slice(0, 3).map(m => ({ label: m.label, value: Math.round(m.change), solid: m.label === focus.label })) },
+      sx: `이 시나리오는 ${reasons.join(' · ')} 조건에 해당해요. 배분안 결과를 볼 때 참고할 근거로 붙여 둘게요. 리포트는 “${f.action ?? f.insight[0]}”라고 권해요.`,
+      actionLabel: '시나리오에 대입', ask: `${refLabel}을 ${first.s.name}에 대입해서 해석해줘`, chip: `${refLabel} 대입`,
+      story: { before: `${whenText(r.publishedAt)} 올라온 `, ref: refLabel, after: `${eunNeun(refLabel)} ${listTarget(hit.map(x => x.s.name))}의 조건(${reasons.join(' · ')})과 맞아요. 리포트에서는 ${move}.` },
+      score: (note ? 100 : 0) + hit.length * 10,
     })
   }))
-  return out
+  return out.sort((a, b) => b.score - a.score)
 }
 function promoCards(viewer: Viewer, watched: Scenario[]): BriefCard[] {
   if (viewer !== 'internal') return [] // 매체 소식은 임직원만
@@ -226,22 +241,28 @@ function checkCards(viewer: Viewer, watched: Scenario[]): BriefCard[] {
   })
   return out.sort((a, b) => b.stale - a.stale)
 }
-function reviewCards(campaigns: Campaign[]): BriefCard[] {
+function reviewCards(campaigns: Campaign[], scenarios: Scenario[]): BriefCard[] {
   return RETROSPECTIVES.flatMap(rt => {
     const c = campaigns.find(x => x.id === rt.campaignId)
-    if (!c) return []
+    const sc = scenarios.find(x => x.id === rt.scenarioId)
+    if (!c || !sc || CAMPAIGN_LINKS[c.id] !== sc.id) return []
     const diff = Math.round(((rt.actual - rt.predicted) / rt.predicted) * 100)
+    const cpcDiff = Math.round(((rt.cpcActual - rt.cpcPredicted) / rt.cpcPredicted) * 100)
     const max = Math.max(rt.predicted, rt.actual)
     const lower = diff < 0
     const day = daysBetween(c.start, rt.asOf) + 1
+    const predSpend = Math.round((rt.predicted * rt.cpcPredicted) / 1000) / 10
+    const samePace = Math.abs(predSpend - c.spend) / c.spend < 0.05
+    const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
     return [{
-      id: `c-review-${c.id}`, kind: 'review' as const, slotIds: [c.slotId], scenarioIds: [],
-      tag: '예측 회고', meta: `${c.name} · ${c.media}`, flag: '실측',
-      title: `${rt.metric}이 예측(${rt.predicted.toFixed(2)}%)보다 ${Math.abs(diff)}% ${lower ? '낮은' : '높은'} ${rt.actual.toFixed(2)}%예요`,
-      sub: `집행 ${day}일차 · 집행액 ${c.spend}억 · ${c.media}`,
-      chart: { type: 'pr' as const, metric: rt.metric, rows: [{ label: '예측', text: `${rt.predicted.toFixed(2)}%`, ratio: rt.predicted / max * 0.97, solid: false }, { label: '실측', text: `${rt.actual.toFixed(2)}%`, ratio: rt.actual / max * 0.97, solid: true }] },
-      sx: rt.sx, actionLabel: '예상값 기준 만들기', ask: rt.ask, chip: `${rt.metric} 예상값 기준 만들기`, src: `${rt.source} · ${fmtMD(rt.asOf)} 기준`,
-      story: { before: '', ref: c.name, after: ` 캠페인은 집행 ${day}일차에 ${rt.metric}이 예측보다 ${Math.abs(diff)}% ${lower ? '낮아요' : '높아요'}.` },
+      id: `c-review-${c.id}`, kind: 'review' as const, slotIds: [c.slotId], scenarioIds: [sc.id],
+      tag: '예측 회고', meta: `${sc.name} ↔ ${c.name}`, flag: '실측',
+      title: `누적 ${rt.kpi}${iGa(rt.kpi)} 시나리오 예측(${rt.predicted.toFixed(1)}만)보다 ${Math.abs(diff)}% ${lower ? '적은' : '많은'} ${rt.actual.toFixed(1)}만이에요`,
+      sub: `${c.name} 집행 ${day}일차 · 집행액 ${c.spend}억 · 평균 CPC 예측 ${won(rt.cpcPredicted)} → 실측 ${won(rt.cpcActual)}`,
+      chart: { type: 'pr' as const, metric: `누적 ${rt.kpi}`, rows: [{ label: '예측', text: `${rt.predicted.toFixed(1)}만`, ratio: rt.predicted / max * 0.97, solid: false }, { label: '실측', text: `${rt.actual.toFixed(1)}만`, ratio: rt.actual / max * 0.97, solid: true }] },
+      sx: `${samePace ? `집행액은 예측 페이스와 같은 ${c.spend}억인데` : `집행액은 ${c.spend}억(예측 ${predSpend}억)이고`} 평균 CPC가 ${Math.abs(cpcDiff)}% ${cpcDiff > 0 ? '높아' : '낮아'} ${rt.kpi} 차이가 났어요. 시장 단가 때문인지 운영 때문인지 나눠서 볼게요.`,
+      actionLabel: '원인 나눠 보기', ask: `${sc.name}의 예측과 실측 CPC 차이를 시장 요인과 운영 요인으로 나눠서 설명해줘`, chip: 'CPC 차이 원인 보기', src: `${rt.source} · ${fmtMD(rt.asOf)} 기준`,
+      story: { before: '', ref: sc.name, after: `${eunNeun(sc.name)} 연결한 ${c.name} 캠페인의 누적 ${rt.kpi}가 예측보다 ${Math.abs(diff)}% ${lower ? '적어요' : '많아요'}.` },
     }]
   })
 }
@@ -268,7 +289,7 @@ function select(cands: BriefCard[]): BriefCard[] {
 // ─────────────────────────────────────────────
 export function buildBriefing(viewer: Viewer): Briefing {
   const { person, scenarios, campaigns } = watchTargets(viewer)
-  const cards = select([...findCards(viewer, scenarios), ...promoCards(viewer, scenarios), ...checkCards(viewer, scenarios), ...reviewCards(campaigns)])
+  const cards = select([...findCards(viewer, scenarios), ...promoCards(viewer, scenarios), ...checkCards(viewer, scenarios), ...reviewCards(campaigns, scenarios)])
   // 읽은 것 — 지켜보는 시나리오에 닿는 새 리포트 · 소식
   const readReports = visibleReports(viewer).filter(r => daysBetween(r.publishedAt, TODAY) <= POLICY.newDays && r.findings.some(f => scenarios.some(s => linkFinding(f, s)))).length
   const readNews = viewer === 'internal' ? visibleNews(viewer).filter(n => daysBetween(n.publishedAt, TODAY) <= POLICY.newDays && scenarios.some(s => linkNews(n, s))).length : 0

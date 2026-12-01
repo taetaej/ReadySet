@@ -109,24 +109,31 @@ export function WithSetHome() {
         {request && !dismissed && (
           <section className="gd-b-confirm" aria-labelledby="gd-b-link-h">
             <div className="gd-b-confirm-top">
-              <SpinXOrb size={14} motion="static" title="" />
-              <h3 id="gd-b-link-h">‘{request.query}’로 요청하신 캠페인, 어느 쪽인가요?</h3>
-              <span className="gd-b-meta">{request.advertiser} 광고계정에서 {request.candidates.length}건 찾음</span>
+              <SpinXOrb size={14} eyes motion="static" title="" />
+              <h3 id="gd-b-link-h">‘{request.scenario.name}’과 대조할 캠페인을 골라 주세요</h3>
             </div>
+            <p className="gd-b-confirm-d">
+              ‘{request.query}’ 지켜봐 달라고 하셨죠. {request.advertiser} 광고계정에서 집행 중인 캠페인 {request.candidates.length}건을 찾았어요. 예측과 실측을 매일 비교하려면 어느 캠페인이 이 시나리오인지 알려 주세요.
+            </p>
+            <p className="gd-b-confirm-sc"><b>{request.scenario.name}</b><span>{request.scenarioLine}</span></p>
             <div className="gd-b-cands">
               {request.candidates.map(c => {
                 const done = picked === c.id
                 return (
                   <button key={c.id} type="button" className={`gd-b-cand ${done ? 'is-done' : ''}`} aria-disabled={!!picked && !done}
                     onClick={() => { if (!picked) setPicked(c.id) }}>
-                    <span><b>{c.name}</b><small>{c.media} · {fmtMD(c.start)}~ · {c.spend}억</small></span>
-                    <span className="gd-b-pick">{done ? '지켜보는 중' : '이거예요'}</span>
+                    <span>
+                      <b>{c.name}</b>
+                      <small>{c.media} · {fmtMD(c.start)}~{fmtMD(c.end)} · 총예산 {c.budget}억 · 집행 {c.spend}억</small>
+                      {c.sameBudget && <small className="gd-b-cand-hint">시나리오와 총예산이 같아요</small>}
+                    </span>
+                    <span className="gd-b-pick">{done ? '연결했어요' : '이 캠페인이에요'}</span>
                   </button>
                 )
               })}
               {!picked && <button type="button" className="gd-b-btn is-ghost" onClick={() => { setDismissed(true); say('알겠어요. 캠페인 이름을 다시 알려 주세요') }}>둘 다 아니에요</button>}
             </div>
-            {picked && <p className="gd-b-ok" role="status">지켜보기 시작했어요. 매주 월요일 예측 회고에 넣을게요.</p>}
+            {picked && <p className="gd-b-ok" role="status">연결했어요. 매일 아침 예측과 실측을 비교해서, 차이가 크면 브리핑에 올릴게요.</p>}
           </section>
         )}
         {/* 3~4. 오늘 살펴볼 것 · 맡겨 둔 일 — 넓은 화면에서는 나란히 */}

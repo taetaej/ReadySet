@@ -395,6 +395,10 @@ export const SCENARIOS: Scenario[] = [
     mediaMix: [{ media: '메타', share: 55 }, { media: '유튜브', share: 25 }, { media: '틱톡', share: 20 }], summary: '순도달 33.4%' },
   { id: 'S-212', slotId: 'SLT001', solution: 'BudgetOpt 2.0', name: '갤럭시 Z 연말 배분안', industry: '컴퓨터및정보통신', start: '2026-12-05', end: '2026-12-28', kpi: '클릭', budget: 7, budgetChange: 'increase',
     mediaMix: [{ media: '메타', share: 45 }, { media: '네이버 GFA', share: 30 }, { media: '유튜브', share: 25 }], summary: '예상 클릭 38만' },
+  { id: 'S-213', slotId: 'SLT001', solution: 'BudgetOpt 2.0', name: 'S25 연말 Reels 배분안', industry: '컴퓨터및정보통신', start: '2026-10-28', end: '2026-12-31', kpi: '클릭', budget: 1.2, budgetChange: 'increase',
+    mediaMix: [{ media: '메타', share: 100 }], summary: '예상 클릭 12만' },
+  { id: 'S-214', slotId: 'SLT001', solution: 'BudgetOpt 2.0', name: '갤럭시 S25 연말 배분안', industry: '컴퓨터및정보통신', start: '2026-10-20', end: '2026-12-20', kpi: '클릭', budget: 6, budgetChange: 'keep',
+    mediaMix: [{ media: '메타', share: 55 }, { media: '구글', share: 45 }], summary: '예상 클릭 60만' },
 ]
 
 // ─────────────────────────────────────────────

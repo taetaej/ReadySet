@@ -1406,3 +1406,9 @@ button.gd-b-res:hover { color: hsl(var(--foreground)); }
   .gd-lb-meta { grid-column: 2; }
   .gd-lb-row .gd-arrow { grid-row: 1; grid-column: 3; }
 }
+
+.gd-b-confirm-d { margin: 0; font-size: 13px; line-height: 1.65; color: hsl(var(--foreground) / 0.78); }
+.gd-b-confirm-sc { margin: 0; display: grid; gap: 2px; padding: 10px 12px; border: 1px solid hsl(var(--border) / 0.6); border-radius: 9px; font-size: 12px; color: hsl(var(--muted-foreground)); }
+.gd-b-confirm-sc b { font-size: 12.5px; font-weight: 600; color: hsl(var(--foreground)); }
+.gd-b-cand-hint { margin-top: 2px; color: hsl(var(--foreground) / 0.78) !important; font-weight: 500; }
+.gd-b-cand small { white-space: normal; }
