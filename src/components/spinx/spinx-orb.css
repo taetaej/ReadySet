@@ -167,22 +167,23 @@
   .sx-orb, .sx-orb * { animation: none !important; transition: none !important; }
 }
 
-/* 눈 — eyes 속성을 켠 오브만. 눈동자 없이 작고 둥근 점 두 개. 포인터(--mx/--my)를 따라 살짝 보고 가끔 깜빡인다 */
+/* 눈 — eyes 속성을 켠 오브만. 크기(--s)에 비례하고, 포인터(--mx/--my)를 따라 살짝 본다 */
 .sx-orb__eyes {
-  position: absolute; left: 50%; top: 50%; width: 34%; height: 15%;
+  position: absolute; left: 50%; top: 50%; width: 46%; height: 28%;
   display: flex; align-items: center; justify-content: space-between;
-  transform: translate(calc(-50% + var(--mx, 0) * 24%), calc(-50% + var(--my, 0) * 44%));
+  transform: translate(calc(-50% + var(--mx, 0) * 22%), calc(-50% + var(--my, 0) * 40%));
   transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
   pointer-events: none; z-index: 2;
 }
 .sx-orb__eyes i {
-  display: block; width: 24%; height: 100%; border-radius: 999px;
-  background: color-mix(in srgb, #1c1018 82%, transparent); transform-origin: center; animation: sx-orb-blink 5.4s ease-in-out infinite;
+  position: relative; display: block; width: 30%; height: 100%; border-radius: 50%;
+  background: #1c1018; transform-origin: center; animation: sx-orb-blink 5.4s ease-in-out infinite;
 }
-.sx-orb__eyes i:nth-child(1) { rotate: 8deg; }
-.sx-orb__eyes i:nth-child(2) { rotate: -8deg; animation-delay: 0.04s; }
-.sx-orb[data-small='true'] .sx-orb__eyes { width: 40%; height: 20%; }
+.sx-orb__eyes i:nth-child(2) { animation-delay: 0.04s; }
+.sx-orb__eyes i::after { content: ""; position: absolute; top: 14%; right: 18%; width: 34%; height: 24%; border-radius: 50%; background: #fff; }
+.sx-orb[data-small='true'] .sx-orb__eyes { width: 52%; }
 .sx-orb[data-small='true'] .sx-orb__eyes i { animation: none; }
+.sx-orb[data-small='true'] .sx-orb__eyes i::after { display: none; }
 .sx-orb[data-motion='active'] .sx-orb__eyes i { animation-duration: 1.8s; }
-@keyframes sx-orb-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+@keyframes sx-orb-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.08); } }
 @media (prefers-reduced-motion: reduce) { .sx-orb__eyes i { animation: none; } .sx-orb__eyes { transition: none; } }
