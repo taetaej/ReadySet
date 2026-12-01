@@ -1229,7 +1229,7 @@ body.ws-with[data-ws-palette="orchid"] .sx-orb { --c1: #e040fb; --c2: #ff5c9e; -
 .gd-bc { --bar: hsl(var(--foreground) / 0.88); --bar-soft: hsl(var(--foreground) / 0.22); }
 .gd-bc-v { text-align: right; font-weight: 600; color: hsl(var(--foreground)); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .gd-bc-vs { display: grid; gap: 8px; }
-.gd-bc-vs-r { display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1fr) 40px; align-items: center; font-size: 12px; color: hsl(var(--muted-foreground)); }
+.gd-bc-vs-r { display: grid; grid-template-columns: 76px minmax(0, 1fr) minmax(0, 1fr) 40px; align-items: center; font-size: 12px; color: hsl(var(--muted-foreground)); }
 .gd-bc-vs-l, .gd-bc-vs-p { position: relative; height: 8px; }
 .gd-bc-vs-l { border-right: 1px solid hsl(var(--muted-foreground)); }
 .gd-bc-vs-l i, .gd-bc-vs-p i { position: absolute; top: 0; bottom: 0; background: var(--bar-soft); }

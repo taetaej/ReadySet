@@ -74,7 +74,7 @@ export const WATCHES: WatchEntry[] = [
 ]
 /** SpinX 확인 요청 — 캠페인명으로 요청했을 때, 해당 광고주의 광고계정에서 찾은 후보 */
 export const CAMPAIGN_REQUEST = { query: 'S25 연말 Reels', slotId: 'SLT001', candidateIds: ['C-310', 'C-311'] }
-/** 시나리오의 가정 vs 새 발견. 둘이 갈라질 때만 브리핑 카드가 된다 (키: 발견|시나리오) */
+/** 시나리오의 예상값 vs 새 리포트 결과. 둘이 갈라질 때만 브리핑 카드가 된다 (키: 발견|시나리오) */
 export interface Assumption {
   title: string
   metric: string
@@ -88,7 +88,7 @@ export interface Assumption {
 export const ASSUMPTIONS: Record<string, Assumption> = {
   'WR-001-F3|S-201': {
     title: '컴퓨터 · IT 업종은 장기 연휴에 증액하면 클릭 단가가 올랐어요', metric: 'CPC', assumed: -8, found: 11, refLabel: '연휴 증액 분석',
-    sx: '증액 8억에 CPC −8%를 가정하면 예상 클릭이 52만인데, 리포트대로 +11%면 약 43만으로 17% 줄어요. 증액 전에 클릭 단가 상한부터 정하길 권해요.',
+    sx: '배분안은 CPC가 8% 내려간다고 계산해 예상 클릭을 52만으로 잡았어요. 리포트대로 11% 오르면 약 43만으로 17% 줄어요. 증액 전에 클릭 단가 상한부터 정하길 권해요.',
     ask: '연휴 증액 분석을 갤럭시 2027 추석 프로모션 배분안에 대입해서 고쳐줘',
   },
 }
@@ -106,8 +106,8 @@ export interface Retrospective {
 export const RETROSPECTIVES: Retrospective[] = [
   {
     campaignId: 'C-301', metric: 'CTR', predicted: 1.45, actual: 1.12, asOf: '2026-11-03', source: 'BRIDGE',
-    sx: '같은 소재를 3주 넘게 쓰는 시나리오는 CTR 가정을 15% 정도 낮춰 잡길 권해요. 지켜보는 시나리오에 반영할 기준으로 정리해 드릴게요.',
-    ask: '소재 3주 이상 시나리오의 CTR 가정을 낮추는 기준을 정리해줘',
+    sx: '같은 소재를 3주 넘게 쓰는 시나리오는 CTR 예상값을 15% 정도 낮춰 잡길 권해요. 지켜보는 시나리오에 반영할 기준으로 정리해 드릴게요.',
+    ask: '소재 3주 이상 시나리오의 CTR 예상값을 낮추는 기준을 정리해줘',
   },
 ]
 /** 맡겨 둔 일 — 채팅으로 맡긴 정기 작업(Workflow 실행 건). 오늘 한 일과 오늘 할 일을 함께 보여 준다 */

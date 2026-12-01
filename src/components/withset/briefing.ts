@@ -102,6 +102,7 @@ const ms = (d: string) => new Date(`${d}T00:00:00`).getTime()
 export const daysBetween = (from: string, to: string) => Math.round((ms(to) - ms(from)) / DAY)
 const batchim = (w: string) => { const c = w.trim().charCodeAt(w.trim().length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0 }
 const eunNeun = (w: string) => (batchim(w) ? '은' : '는')
+const gwa = (w: string) => (batchim(w) ? '과' : '와')
 const iGa = (w: string) => (batchim(w) ? '이' : '가')
 const ageText = (days: number) => (days <= 0 ? '오늘' : days === 1 ? '어제' : days < 30 ? `${days}일` : `${Math.round(days / 30)}개월`)
 const whenText = (date: string) => { const d = daysBetween(date, TODAY); return d <= 0 ? '오늘' : d === 1 ? '어제' : `${fmtMD(date)}에` }
@@ -147,12 +148,11 @@ export function campaignRequest(viewer: Viewer) {
 // ─────────────────────────────────────────────
 const slotName = (s: Scenario) => findSlot(s.slotId)?.advertiser ?? ''
 const listTarget = (names: string[]) => (names.length === 1 ? names[0] : `${names[0]} 외 ${names.length - 1}개`)
-const signedPct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}%`
 const scenarioLine = (s: Scenario) => `${s.name} · ${fmtMD(s.start)}~${fmtMD(s.end)} · ${s.budgetChange === 'increase' ? '증액 ' : '총예산 '}${s.budget}억`
 function findCards(viewer: Viewer, watched: Scenario[]): BriefCard[] {
   const out: BriefCard[] = []
   visibleReports(viewer).filter(r => daysBetween(r.publishedAt, TODAY) <= POLICY.newDays).forEach(r => r.findings.forEach(f => {
-    // 가정과 발견이 갈라지는 시나리오만 — 같은 발견은 시나리오가 여럿이어도 1장
+    // 시나리오 예상값과 리포트 결과가 갈라지는 시나리오만 — 같은 발견은 시나리오가 여럿이어도 1장
     const hit = watched.filter(s => linkFinding(f, s) && ASSUMPTIONS[`${f.id}|${s.id}`])
     if (!hit.length) return
     const a = ASSUMPTIONS[`${f.id}|${hit[0].id}`]
@@ -160,9 +160,9 @@ function findCards(viewer: Viewer, watched: Scenario[]): BriefCard[] {
       id: `c-${f.id}`, kind: 'find', slotIds: [...new Set(hit.map(s => s.slotId))], scenarioIds: hit.map(s => s.id), reportId: r.id, findingId: f.id,
       tag: '새 분석', meta: `${r.series} ${r.issue} · ${fmtMD(r.publishedAt)}`, flag: r.audienceLevel === 'internal' ? '임직원' : viewer === 'external' ? '공개' : undefined,
       title: a.title, sub: scenarioLine(hit[0]) + (hit.length > 1 ? ` 외 ${hit.length - 1}개` : ''),
-      chart: { type: 'vs', metric: a.metric, rows: [{ label: '내 가정', value: a.assumed, solid: false }, { label: '리포트 발견', value: a.found, solid: true }] },
+      chart: { type: 'vs', metric: a.metric, rows: [{ label: '배분안 예상', value: a.assumed, solid: false }, { label: '리포트 결과', value: a.found, solid: true }] },
       sx: a.sx, actionLabel: '시나리오에 대입', ask: a.ask, chip: `${a.refLabel} 대입`,
-      story: { before: `${whenText(r.publishedAt)} 올라온 `, ref: a.refLabel, after: `${iGa(a.refLabel)} ${listTarget(hit.map(s => s.name))}의 가정과 달라요. ${a.metric}${eunNeun(a.metric)} ${signedPct(a.assumed)}로 봤는데 리포트는 ${signedPct(a.found)}예요.` },
+      story: { before: `${whenText(r.publishedAt)} 올라온 `, ref: a.refLabel, after: `${iGa(a.refLabel)} ${listTarget(hit.map(s => s.name))}${gwa(listTarget(hit.map(s => s.name)))} 달라요. ${a.metric}${iGa(a.metric)} ${Math.abs(a.assumed)}% ${a.assumed < 0 ? '내려간다고' : '오른다고'} 계산했는데 리포트에서는 ${Math.abs(a.found)}% ${a.found < 0 ? '내렸어요' : '올랐어요'}.` },
     })
   }))
   return out
@@ -191,7 +191,7 @@ function promoCards(viewer: Viewer, watched: Scenario[]): BriefCard[] {
       chart: { type: 'cal', from: n.effectiveFrom, to, lanes: [{ label: short, start: n.effectiveFrom, end: to, promo: true }, ...inWindow.slice(0, 3).map(s => ({ label: `${s.name} · ${n.media} ${share(s)}%`, start: s.start, end: s.end }))] },
       sx: `${inWindow.length}개 시나리오 모두 ${n.media} 비중이 ${minShare}% 이상이에요. ${top.name}에 ${n.media} ${amount(top)}억이 잡혀 있어 가장 먼저 반영해 볼 만해요. 적용 조건은 매체 담당자 확인이 필요해요.`,
       actionLabel: '반영한 초안 보기', ask: `${ref} 소식을 ${top.name}에 반영한 시나리오 초안 만들어줘`, chip: '프로모션 반영 초안',
-      story: { before: '', ref, after: `${eunNeun(ref)} 시나리오 ${inWindow.length}개와 ${fmtMD(n.effectiveFrom)}~${fmtMD(to)} 기간이 겹쳐요. ${n.media} ${amount(top)}억이 잡힌 ${top.name}이 가장 커요.` },
+      story: { before: '', ref, after: `${eunNeun(ref)} 지켜보는 시나리오 ${inWindow.length}개와 적용 기간(${fmtMD(n.effectiveFrom)}~${fmtMD(to)})이 겹쳐요. 그중 ${n.media} ${amount(top)}억이 잡힌 ${top.name}${iGa(top.name)} 가장 커요.` },
       score: inWindow.length * 10 + (n.audienceLevel === 'internal' ? 1 : 0), from: n.effectiveFrom,
     })
   })
@@ -218,7 +218,7 @@ function checkCards(viewer: Viewer, watched: Scenario[]): BriefCard[] {
       title: `시작까지 ${left}일, 근거 리포트 ${stale.length}건이 석 달을 넘었어요`,
       sub: `${s.name} · ${fmtMD(s.start)}~${fmtMD(s.end)} · 총예산 ${s.budget}억 · 근거 리포트 ${evidence.length}건`,
       chart: { type: 'age', rows: rows.map(e => ({ label: e.r.subtitle, text: ageText(e.age), ratio: Math.max(0.06, Math.min(1, e.age / 180)), stale: e.age > POLICY.staleDays })) },
-      sx: `가장 오래된 근거는 ‘${oldest.r.subtitle}’(${ageText(oldest.age)} 전)예요. ${newer ? `같은 주제의 새 리포트 ‘${newer.subtitle}’(${fmtMD(newer.publishedAt)})로 바꿔도 결론이 같은지 볼게요.` : '최신 리포트로 바꿔도 결론이 같은지 볼게요.'}`,
+      sx: `가장 오래된 근거는 ${ageText(oldest.age)} 전 리포트(${oldest.r.subtitle})예요. ${newer ? `같은 주제의 새 리포트(${newer.subtitle}, ${fmtMD(newer.publishedAt)})로 바꿔도 결론이 같은지 볼게요.` : '최신 리포트로 바꿔도 결론이 같은지 볼게요.'}`,
       actionLabel: '근거 다시 확인', ask: `${s.name} 근거를 최신 리포트로 바꿔서 다시 확인해줘`, chip: '근거 다시 확인',
       story: { before: '', ref: s.name, after: `${eunNeun(s.name)} ${fmtMD(s.start)}에 시작하는데 근거 리포트 ${stale.length}건이 석 달을 넘었어요.` },
       stale: stale.length,
@@ -240,7 +240,7 @@ function reviewCards(campaigns: Campaign[]): BriefCard[] {
       title: `${rt.metric}이 예측(${rt.predicted.toFixed(2)}%)보다 ${Math.abs(diff)}% ${lower ? '낮은' : '높은'} ${rt.actual.toFixed(2)}%예요`,
       sub: `집행 ${day}일차 · 집행액 ${c.spend}억 · ${c.media}`,
       chart: { type: 'pr' as const, metric: rt.metric, rows: [{ label: '예측', text: `${rt.predicted.toFixed(2)}%`, ratio: rt.predicted / max * 0.97, solid: false }, { label: '실측', text: `${rt.actual.toFixed(2)}%`, ratio: rt.actual / max * 0.97, solid: true }] },
-      sx: rt.sx, actionLabel: '가정 기준 만들기', ask: rt.ask, chip: `${rt.metric} 가정 기준 만들기`, src: `${rt.source} · ${fmtMD(rt.asOf)} 기준`,
+      sx: rt.sx, actionLabel: '예상값 기준 만들기', ask: rt.ask, chip: `${rt.metric} 예상값 기준 만들기`, src: `${rt.source} · ${fmtMD(rt.asOf)} 기준`,
       story: { before: '', ref: c.name, after: ` 캠페인은 집행 ${day}일차에 ${rt.metric}이 예측보다 ${Math.abs(diff)}% ${lower ? '낮아요' : '높아요'}.` },
     }]
   })

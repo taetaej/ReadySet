@@ -5,7 +5,7 @@ import { fmtMD } from './withsetData'
 const signed = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}%`
 export function BriefChart({ chart }: { chart: Chart }) {
   if (chart.type === 'vs') {
-    // 가운데 선에서 좌우로 갈라지는 막대 — 줄어든다고 가정한 것은 왼쪽, 늘었다는 발견은 오른쪽
+    // 가운데 선에서 좌우로 갈라지는 막대 — 줄어든다고 계산한 것은 왼쪽, 늘었다는 발견은 오른쪽
     const max = Math.max(...chart.rows.map(r => Math.abs(r.value)), 1)
     return (
       <div className="gd-bc-vs" role="img" aria-label={`${chart.metric}. ${chart.rows.map(r => `${r.label} ${signed(r.value)}`).join(', ')}`}>
