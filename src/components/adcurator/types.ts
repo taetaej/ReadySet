@@ -24,6 +24,20 @@ export interface ACCuration {
   completedAt: string | null
   /** Error에서만 값이 있음 */
   errorAt: string | null
+  /** 캠페인 설명 첨부 파일 이름. 복제 시 그대로 복사 */
+  contextFile?: string | null
+  /** 생성 시 확정한 Step 2 상세 설정. 복제 시 그대로 복사 (없으면 빈 Step 2) */
+  step2?: ACSavedStep2
+}
+
+/** 생성 요청 시점의 Step 2 상세 설정 (복제용 보관 값) */
+export interface ACSavedStep2 {
+  conditions: ACCondition[]
+  traits: string[]
+  excludedTraits: string[]
+  traitsApplied: boolean
+  /** 분석 때 SpinX가 찾은 속성 수 (SpinX 안내 문장·속성 타이틀 분기에 사용) */
+  spinxFoundCount: number
 }
 
 export interface ACSlotData {
@@ -77,19 +91,23 @@ export interface ACCreateFormData {
   period: { start: string; end: string }
   /** 캠페인 목적. 1개 이상, PURPOSE_ORDER 순서로 저장 */
   purposes: ACPurpose[]
-  promotionIncluded: boolean
   /** Step 2 선별 기준 행. SpinX가 맥락에서 파싱한 기준 + 사용자가 추가한 기준. 값이 있는 행만 선별에 반영 */
   conditions: ACCondition[]
   /** Step 2 특성 ID 목록 (AC_TRAIT_CATALOG). 캠페인 설명 분석 결과로만 채움, 읽기 전용 */
   traits: string[]
   /** 찾은 특성을 선별에 반영할지 여부. 기본값 true. 다시 분석해도 사용자가 고른 값 유지 */
   traitsApplied: boolean
+  /** 사용자가 뺀 특성 id. 화면에는 흐리게 남고 되돌릴 수 있음. 다시 분석하면 초기화 */
+  excludedTraits: string[]
   /** Step 2 제외 값. v2에서는 입력 경로 없음(항상 빈 값). 데이터 호환용으로 유지 */
   excludes: Record<string, string[]>
 }
 
 /** 목록 화면에서 복제 진입 시 전달되는 프리필 값 (캠페인 기간·Step 2 상세 조건은 프리필하지 않음) */
-export type ACCreatePrefill = Partial<Omit<ACCreateFormData, 'period' | 'conditions' | 'traits' | 'traitsApplied' | 'excludes' | 'contextFile'>>
+export type ACCreatePrefill = Partial<Omit<ACCreateFormData, 'period' | 'excludes'>> & {
+  /** 복제 원본 분석 때 SpinX가 찾은 속성 수. 있으면 생성 화면이 다시 분석하지 않음 */
+  spinxFoundCount?: number
+}
 
 /**
  * DataShot 데이터셋 상세 모달에서 생성 화면으로 이동할 때 전달하는 프리필 값.
@@ -104,7 +122,6 @@ export interface ACDatasetPrefill {
   period: { start: string; end: string }
   /** PURPOSE_ORDER 순서로 정렬된 배열 */
   purposes: ACPurpose[]
-  promotionIncluded: boolean
   /** 데이터셋이 속한 Slot이 Shared인지 */
   slotShared: boolean
 }

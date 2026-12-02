@@ -20,11 +20,13 @@ interface GroupSummaryProps {
   items: string[]
   /** 개수 뒤에 붙는 상태 (예: '반영') */
   suffix?: string
+  /** 0개여도 '—' 대신 '0개'로 표시. 특성을 찾았지만 모두 뺀 경우처럼 '없음'과 '0개'를 구분할 때 */
+  showZero?: boolean
 }
 
-const GroupSummary = ({ label, items, suffix }: GroupSummaryProps) => (
+const GroupSummary = ({ label, items, suffix, showZero = false }: GroupSummaryProps) => (
   <div>
-    <Row label={label} value={items.length ? `${items.length}개${suffix ? ` · ${suffix}` : ''}` : ''} />
+    <Row label={label} value={items.length || showZero ? `${items.length}개${suffix ? ` · ${suffix}` : ''}` : ''} />
     {items.length > 0 && (
       <div className="mt-2 p-2 bg-[hsl(var(--muted)/0.3)] rounded-md flex flex-wrap gap-[3px]">
         {items.slice(0, SUMMARY_MAX_ITEMS).map(item => (
@@ -94,7 +96,6 @@ export function ACConfigSummary({ formData, currentStep }: ACConfigSummaryProps)
             <Row label="캠페인 기간" value={period} />
             <Row label="캠페인 목적" value={formData.purposes.map(p => PURPOSE_LABELS[p]).join(' / ')} />
             <Row label="캠페인 설명" value={[formData.contextFile ? '파일 1개' : '', formData.description.trim() ? '텍스트' : ''].filter(Boolean).join(' · ')} />
-            <Row label="매체 프로모션" value={formData.promotionIncluded ? '포함' : '미포함'} />
           </div>
         </div>
 
@@ -106,8 +107,9 @@ export function ACConfigSummary({ formData, currentStep }: ACConfigSummaryProps)
             {/* Step 2 화면 순서와 같게 특성 → 속성. 특성은 개수 + 반영 여부만 */}
             <GroupSummary
               label="어울리는 특성"
-              items={formData.traits.map(id => TRAIT_LABEL_BY_ID[id]).filter(Boolean)}
+              items={formData.traits.filter(id => !formData.excludedTraits.includes(id)).map(id => TRAIT_LABEL_BY_ID[id]).filter(Boolean)}
               suffix={formData.traitsApplied ? '반영' : '반영 안 함'}
+              showZero={formData.traits.length > 0}
             />
             <GroupSummary label="꼭 필요한 속성" items={groupLabels(formData, 'attribute')} />
           </div>

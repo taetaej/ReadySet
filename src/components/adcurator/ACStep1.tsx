@@ -11,7 +11,6 @@ interface ACStep1Props {
   setFormData: (data: ACCreateFormData) => void
   /** 첫 입력 이후 true. 입력 시작 전에는 에러를 표시하지 않음 */
   validationActive: boolean
-  isSharedSlot: boolean
   onToast: (message: string) => void
 }
 
@@ -44,7 +43,7 @@ const ErrorText = ({ children }: ErrorTextProps) => (
 
 const Required = () => <span className="text-[hsl(var(--destructive))]">*</span>
 
-export function ACStep1({ formData, setFormData, validationActive, isSharedSlot, onToast }: ACStep1Props) {
+export function ACStep1({ formData, setFormData, validationActive, onToast }: ACStep1Props) {
   const [isAttachMenuOpen, setIsAttachMenuOpen] = useState(false)
   const imageInputRef = useRef<HTMLInputElement>(null)
   const pdfInputRef = useRef<HTMLInputElement>(null)
@@ -104,7 +103,7 @@ export function ACStep1({ formData, setFormData, validationActive, isSharedSlot,
           className={`input w-full ${getErrorBorderClass(nameMissing)}`}
           maxLength={50}
         />
-        {nameMissing && <ErrorText>큐레이션명을 입력해 주세요.</ErrorText>}
+        {nameMissing && <ErrorText>큐레이션명을 입력해주세요.</ErrorText>}
         <div className="text-xs mt-1 text-right text-[hsl(var(--muted-foreground))]">{formData.name.length}/50</div>
       </div>
 
@@ -186,7 +185,7 @@ export function ACStep1({ formData, setFormData, validationActive, isSharedSlot,
               </div>
             )}
           </div>
-          {brandMissing && <ErrorText>브랜드를 선택해 주세요.</ErrorText>}
+          {brandMissing && <ErrorText>브랜드를 선택해주세요.</ErrorText>}
         </div>
       )}
 
@@ -218,7 +217,7 @@ export function ACStep1({ formData, setFormData, validationActive, isSharedSlot,
               </div>
             )}
           </div>
-          {industryMissing && <ErrorText>업종을 선택해 주세요.</ErrorText>}
+          {industryMissing && <ErrorText>업종을 선택해주세요.</ErrorText>}
         </div>
       )}
 
@@ -234,7 +233,7 @@ export function ACStep1({ formData, setFormData, validationActive, isSharedSlot,
         />
         {periodError
           ? <ErrorText>{periodError}</ErrorText>
-          : periodMissing && <ErrorText>캠페인 시작일과 종료일을 모두 선택해 주세요.</ErrorText>}
+          : periodMissing && <ErrorText>캠페인 시작일과 종료일을 모두 선택해주세요.</ErrorText>}
       </div>
 
       {/* 캠페인 목적 */}
@@ -242,7 +241,7 @@ export function ACStep1({ formData, setFormData, validationActive, isSharedSlot,
         <label className="block text-sm font-medium mb-2">캠페인 목적 <Required /></label>
         <div className="text-xs mb-3 text-[hsl(var(--muted-foreground))]">선택한 목적에 맞는 매체·상품을 선별합니다. 여러 개를 선택할 수 있습니다.</div>
         <ACPurposeCards value={formData.purposes} onChange={purposes => updateFormData({ purposes })} hasError={purposeMissing} />
-        {purposeMissing && <ErrorText>최소 1개 이상의 캠페인 목적을 선택해 주세요.</ErrorText>}
+        {purposeMissing && <ErrorText>최소 1개 이상의 캠페인 목적을 선택해주세요.</ErrorText>}
       </div>
 
       {/* 캠페인 설명 = 캠페인 맥락 프롬프트 (SpinX 패널 입력창과 같은 구성). SpinX가 읽고 Step 2 기준 채우기를 도움 */}
@@ -303,38 +302,6 @@ export function ACStep1({ formData, setFormData, validationActive, isSharedSlot,
           </div>
           <input ref={imageInputRef} type="file" accept="image/png,image/jpeg" hidden onChange={e => { handleFile(e.target.files?.[0]); e.target.value = '' }} />
           <input ref={pdfInputRef} type="file" accept="application/pdf" hidden onChange={e => { handleFile(e.target.files?.[0]); e.target.value = '' }} />
-        </div>
-      </div>
-
-      <hr className="border-0 border-t border-[hsl(var(--border))] my-8" />
-
-      {/* 프로모션 */}
-      <div className="mb-6">
-        <label className="block text-sm font-medium mb-2">매체 프로모션 <Required /></label>
-        <div className="text-xs mb-3 leading-[1.6] text-[hsl(var(--muted-foreground))]">
-          캠페인 기간과 겹치는 매체 프로모션을 결과에 함께 표시합니다.<br />
-          프로모션에는 외부에 공개할 수 없는 정보가 포함될 수 있어 Shared Slot에서는 포함할 수 없습니다.
-        </div>
-        <div className="flex gap-6">
-          {([[true, '포함'], [false, '미포함']] as const).map(([included, label]) => {
-            const disabled = included && isSharedSlot
-            return (
-              <label
-                key={label}
-                className={`flex items-center gap-2 text-sm ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
-              >
-                <input
-                  type="radio"
-                  name="promotion"
-                  checked={formData.promotionIncluded === included}
-                  disabled={disabled}
-                  onChange={() => updateFormData({ promotionIncluded: included })}
-                  className="accent-[hsl(var(--primary))]"
-                />
-                <span className="font-medium">{label}</span>
-              </label>
-            )
-          })}
         </div>
       </div>
     </div>

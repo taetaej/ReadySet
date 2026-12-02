@@ -8,14 +8,14 @@ import { SpinXPanel } from '../spinx/SpinXPanel'
 import { ActionDock, type DockAction } from '../common/ActionDock'
 import type { ACCurationResult as ACCurationResultData, ACResultFilters, ACResultItem, ACResultRole } from './resultTypes'
 import { AC_PICK_MAX, AC_EMPTY_FILTERS, AC_PAGE_SIZE } from './resultTypes'
-import { sortPurposes } from './resultUtils'
 import { ACResultHeader } from './ACResultHeader'
 import { ACResultBriefing } from './ACResultBriefing'
 import { ACBudgetOptDialog, type ACBudgetOptConfirm } from './ACBudgetOptDialog'
 import { ACResultHighlights } from './ACResultHighlights'
-import { ACResultFitChart } from './ACResultFitChart'
+import { ACFitInsight, ACResultFitChart } from './ACResultFitChart'
 import { ACResultList } from './ACResultList'
 import { ACProductDialog } from './ACProductDialog'
+import { buildDuplicatePrefill } from './acDuplicate'
 
 /** 결과 화면이 속한 Slot (목록 화면 샘플과 동일) */
 const SLOT = { id: 'SLT001', title: 'CJ올리브영 2026 하반기' }
@@ -25,7 +25,7 @@ const ROLES: ACResultRole[] = ['admin', 'marketer', 'agency', 'client']
 /** ActionDock 제안 질문 (9.2, 결과 상담 범위 안의 질문만) */
 const SUGGESTED_QUESTIONS = [
   '매체·상품이 많이 걸러진 이유가 뭔가요?',
-  'Best Fit 1위와 2위를 비교해 주세요',
+  'Best Fit 1위와 2위를 비교해주세요',
   '1위는 왜 이 상품인가요?'
 ]
 
@@ -131,15 +131,7 @@ export function ACCurationResult({ result }: ACCurationResultProps) {
   const handleDuplicate = useCallback(() => {
     navigate('/adcurator/curation/new', {
       state: {
-        prefill: {
-          name: `(복제) ${curation.name}`,
-          description: curation.description,
-          industryMode: curation.industryMode,
-          brand: curation.brand,
-          industry: curation.industry,
-          promotionIncluded: curation.promotionIncluded,
-          purposes: sortPurposes(curation.purposes)
-        }
+        prefill: buildDuplicatePrefill(curation)
       }
     })
   }, [navigate, curation])
@@ -208,14 +200,20 @@ export function ACCurationResult({ result }: ACCurationResultProps) {
           {/* 상단 SpinX 브리핑 (3.3): 필요한 속성·어울리는 특성·평가 축 요약 */}
           <ACResultBriefing result={result} />
 
-          {/* 상단 2분할: 좌 Curation Highlights : 우 Curation Fit = 5 : 7 (레디셋 결과 화면 공통: 좌 카드 + 우 차트)
-              높이 기준은 왼쪽 카드 묶음. 오른쪽은 높이 계산에서 빠지고(absolute) 그 높이 안에서 차트가 남는 높이를 다 씀 */}
-          <section className="mt-[5px] grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-8" aria-label="관점별 추천과 근거">
-            <ACResultHighlights result={result} onHoverItem={setLinkedItemId} />
+          {/* 상단 2분할: 좌 Curation Fit : 우 Curation Highlights = 7 : 5 (확인용 좌우 반전)
+              높이 기준은 오른쪽 카드 묶음. 왼쪽 차트는 높이 계산에서 빠지고(absolute) 그 높이 안에서 남는 높이를 다 씀 */}
+          {/* 1행: 차트 | 카드(높이 기준). 2행: 두 SpinX 해석을 같은 시작선에 */}
+          <section className="mt-[5px] grid grid-cols-[minmax(0,13fr)_minmax(0,11fr)] gap-x-8 gap-y-4" aria-label="근거와 관점별 추천">
             <div className="relative min-w-0">
-              <div className="absolute inset-0">
-                <ACResultFitChart result={result} onAsk={handleAskSpinX} linkedId={linkedItemId} />
+              {/* 차트 하단 여백(BOTTOM)만큼 아래로 늘려, X축 기준선이 마지막 카드 아랫선과 같은 선에 오게 함 */}
+              <div className="absolute inset-x-0 top-0 bottom-[-6px]">
+                <ACResultFitChart result={result} onAsk={handleAskSpinX} linkedId={linkedItemId} showInsight={false} />
               </div>
+            </div>
+            <ACResultHighlights result={result} onHoverItem={setLinkedItemId} />
+            <div className="min-w-0"><ACFitInsight text={result.insight} onAsk={handleAskSpinX} /></div>
+            <div className="min-w-0">
+              <ACFitInsight text={result.altInsight} onAsk={handleAskSpinX} followUp="#Focus Picks " failText="이 카드들에 대한 SpinX 분석을 생성하지 못했습니다." />
             </div>
           </section>
 
@@ -236,12 +234,13 @@ export function ACCurationResult({ result }: ACCurationResultProps) {
               pickFull={pickFull}
               onTogglePick={handleTogglePick}
               onPickMany={handlePickMany}
+              canPick={canEdit}
             />
           </section>
 
           {/* BudgetOpt 2.0 연계 CTA (BOResult의 Reach Caster CTA와 같은 구성). 지금은 이동만, 프리필은 D1에서 별도 진행 */}
           {/* 위 여백은 BOResult CTA와 같은 mt-6. Good Fit List 헤더(위 구분선~제목 20px)와 아래 간격이 비슷하게 보이도록 함 */}
-          <section className="mt-6 pt-8 border-t border-[hsl(var(--border))] flex flex-col items-start gap-5" aria-label="다음 단계">
+          {canEdit && <section className="mt-6 pt-8 border-t border-[hsl(var(--border))] flex flex-col items-start gap-5" aria-label="다음 단계">
             <div className="flex flex-col gap-[10px] max-w-[560px]">
               <span className="text-[18px] font-semibold font-[Paperlogy,sans-serif] text-[hsl(var(--foreground))] tracking-[-0.01em]">
                 이 매체·상품들로 예산을 나눠 볼까요?
@@ -264,7 +263,7 @@ export function ACCurationResult({ result }: ACCurationResultProps) {
               )}
               <ArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-[3px]" />
             </button>
-          </section>
+          </section>}
         </div>
       </div>
 
@@ -311,7 +310,7 @@ export function ACCurationResult({ result }: ACCurationResultProps) {
         analysisType="adCurator"
         initialMessage={spinXInitialMessage}
         initialInput={spinXInitialInput}
-        mentionItems={[{ id: 'campaignFit', label: 'Campaign Fit 차트', kind: 'chart' }]}
+        mentionItems={[{ id: 'campaignFit', label: 'Curation Fit 차트', kind: 'chart' }]}
       />
 
       {toast && (

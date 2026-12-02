@@ -3,6 +3,7 @@ import { Share2, Link2, FileSpreadsheet, Info, MoreVertical, Copy, ArrowRightLef
 import { maskEmail } from '../../utils/maskEmail'
 import { AC_MOVE_TARGET_SLOTS } from './sampleData'
 import { PURPOSE_LABELS, type ACCuration } from './types'
+import { buildDuplicatePrefill } from './acDuplicate'
 import { sortPurposes } from './resultUtils'
 import type { ACToast } from './ACCurationResult'
 
@@ -45,7 +46,6 @@ export function ACResultHeader({ curation, canEdit, showToast, onDuplicate, onLe
   const [menuOpen, setMenuOpen] = useState(false)
   const [showMoveDialog, setShowMoveDialog] = useState(false)
   const [moveTarget, setMoveTarget] = useState('')
-  const [showMoveBlock, setShowMoveBlock] = useState(false)
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [busy, setBusy] = useState(false)
 
@@ -65,25 +65,11 @@ export function ACResultHeader({ curation, canEdit, showToast, onDuplicate, onLe
   // 복제: 목록(AdCurator_CurationList_Spec 8.1)과 같은 프리필. 캠페인 기간은 비움
   const handleDuplicate = () => {
     setMenuOpen(false)
-    onDuplicate({
-      name: `(복제) ${curation.name}`,
-      description: curation.description,
-      industryMode: curation.industryMode,
-      brand: curation.brand,
-      industry: curation.industry,
-      promotionIncluded: curation.promotionIncluded,
-      purposes: sortPurposes(curation.purposes)
-    })
+    onDuplicate(buildDuplicatePrefill(curation))
   }
 
   const handleConfirmMove = async () => {
-    const target = AC_MOVE_TARGET_SLOTS.find(s => s.id === moveTarget)
-    if (!target) return
-    // 프로모션 포함 큐레이션은 Shared Slot으로 이동 불가 (목록 8.2와 동일)
-    if (target.visibility === 'Shared' && curation.promotionIncluded) {
-      setShowMoveBlock(true)
-      return
-    }
+    if (!AC_MOVE_TARGET_SLOTS.some(s => s.id === moveTarget)) return
     setBusy(true)
     try {
       await new Promise(resolve => setTimeout(resolve, 1000))
@@ -240,33 +226,6 @@ export function ACResultHeader({ curation, canEdit, showToast, onDuplicate, onLe
             <div className="dialog-footer">
               <button type="button" onClick={() => { setShowMoveDialog(false); setMoveTarget('') }} className="btn btn-secondary btn-sm">취소</button>
               <button type="button" onClick={handleConfirmMove} disabled={!moveTarget || busy} className="btn btn-primary btn-sm disabled:opacity-50 disabled:cursor-not-allowed">이동</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 이동 불가 안내 (Shared Slot × 프로모션 포함) */}
-      {showMoveBlock && (
-        <div className="dialog-overlay z-[1100]">
-          <div className="dialog-content">
-            <div className="dialog-header">
-              <h3 className="dialog-title">이동 불가 안내</h3>
-              <p className="dialog-description">
-                아래 1건의 프로모션 포함 큐레이션은 Shared Slot으로 이동할 수 없습니다.
-                <br />
-                해당 큐레이션을 제외한 후 다시 시도해 주세요.
-              </p>
-            </div>
-            <div className="custom-scrollbar px-6 pb-4 max-h-40 overflow-y-auto">
-              <div className="border border-[hsl(var(--border))] rounded-lg overflow-hidden">
-                <table className="data-table w-full text-[13px]">
-                  <thead><tr><th>ID</th><th>큐레이션명</th></tr></thead>
-                  <tbody><tr><td className="font-mono text-xs">{curation.id}</td><td>{curation.name}</td></tr></tbody>
-                </table>
-              </div>
-            </div>
-            <div className="dialog-footer">
-              <button type="button" onClick={() => setShowMoveBlock(false)} className="btn btn-primary btn-sm">확인</button>
             </div>
           </div>
         </div>

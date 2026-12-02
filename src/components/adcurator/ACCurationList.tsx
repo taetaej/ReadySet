@@ -13,6 +13,7 @@ import {
 } from './types'
 import { sampleACCurations, AC_MOVE_TARGET_SLOTS } from './sampleData'
 import { maskEmail } from '../../utils/maskEmail'
+import { buildDuplicatePrefill } from './acDuplicate'
 
 type SortField = 'id' | 'name' | 'industry' | 'period' | 'status' | 'creator' | 'created'
 
@@ -22,11 +23,6 @@ interface ACCurationListProps {
   canManage?: boolean
   onEdit?: () => void
   onDelete?: () => void
-}
-
-interface BlockedCuration {
-  id: number
-  name: string
 }
 
 const formatDateTime = (date: Date): string => {
@@ -96,8 +92,6 @@ export function ACCurationList({ slotData, canManage = true, onEdit, onDelete }:
 
   // 이동/삭제 다이얼로그
   const [showMoveDialog, setShowMoveDialog] = useState(false)
-  const [showMoveBlockDialog, setShowMoveBlockDialog] = useState(false)
-  const [blockedCurations, setBlockedCurations] = useState<BlockedCuration[]>([])
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [deletingIds, setDeletingIds] = useState<number[]>([])
   const [moveTargetSlot, setMoveTargetSlot] = useState('')
@@ -206,33 +200,14 @@ export function ACCurationList({ slotData, canManage = true, onEdit, onDelete }:
     setContextMenuId(null)
     navigate('/adcurator/curation/new', {
       state: {
-        prefill: {
-          name: `(복제) ${curation.name}`,
-          description: curation.description,
-          industryMode: curation.industryMode,
-          brand: curation.brand,
-          industry: curation.industry,
-          promotionIncluded: curation.promotionIncluded,
-          purposes: sortPurposes(curation.purposes)
-        }
+        prefill: buildDuplicatePrefill(curation)
       }
     })
   }
 
   // 이동 확정
   const handleConfirmMove = async () => {
-    const target = AC_MOVE_TARGET_SLOTS.find(s => s.id === moveTargetSlot)
-    if (!target) return
-
-    // 프로모션 포함 큐레이션은 Shared Slot으로 이동 불가 → 이동 대신 안내 다이얼로그
-    if (target.visibility === 'Shared') {
-      const blocked = curations.filter(c => activeSelectedIds.includes(c.id) && c.promotionIncluded)
-      if (blocked.length > 0) {
-        setBlockedCurations(blocked.map(c => ({ id: c.id, name: c.name })))
-        setShowMoveBlockDialog(true)
-        return
-      }
-    }
+    if (!AC_MOVE_TARGET_SLOTS.some(s => s.id === moveTargetSlot)) return
 
     const movingIds = activeSelectedIds
     try {
@@ -565,10 +540,10 @@ export function ACCurationList({ slotData, canManage = true, onEdit, onDelete }:
                         </div>
                       </td>
                       <td>
-                        <div className="flex flex-col text-[13px] leading-[1.4]">
-                          <span>{curation.creator}</span>
-                          <span className="text-[11px] text-[hsl(var(--muted-foreground))]">{maskEmail(curation.creatorId)}</span>
-                        </div>
+                        {/* BudgetOpt 2.0 시나리오 목록 생성자 칸과 같은 마크업 */}
+                        <span className="text-[13px] text-[hsl(var(--muted-foreground))]">
+                          {curation.creator}({maskEmail(curation.creatorId)})
+                        </span>
                       </td>
                       <td>
                         <span className="text-[13px] text-[hsl(var(--muted-foreground))]">
@@ -756,50 +731,6 @@ export function ACCurationList({ slotData, canManage = true, onEdit, onDelete }:
                 className="btn btn-primary btn-sm disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 이동
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 이동 불가 안내 다이얼로그 (Shared Slot × 프로모션 포함) */}
-      {showMoveBlockDialog && (
-        <div className="dialog-overlay z-[1100]">
-          <div className="dialog-content" onClick={(e) => e.stopPropagation()}>
-            <div className="dialog-header">
-              <h3 className="dialog-title">이동 불가 안내</h3>
-              <p className="dialog-description">
-                아래 {blockedCurations.length}건의 프로모션 포함 큐레이션은 Shared Slot으로 이동할 수 없습니다.
-                <br />
-                해당 큐레이션을 제외한 후 다시 시도해 주세요.
-              </p>
-            </div>
-            <div className="custom-scrollbar px-6 pb-4 max-h-40 overflow-y-auto">
-              <div className="border border-[hsl(var(--border))] rounded-lg overflow-hidden">
-                <table className="data-table w-full text-[13px]">
-                  <thead>
-                    <tr>
-                      <th>ID</th>
-                      <th>큐레이션명</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {blockedCurations.map(item => (
-                      <tr key={item.id}>
-                        <td className="font-mono text-xs">{item.id}</td>
-                        <td>{item.name}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-            <div className="dialog-footer">
-              <button
-                onClick={() => setShowMoveBlockDialog(false)}
-                className="btn btn-primary btn-sm"
-              >
-                확인
               </button>
             </div>
           </div>
