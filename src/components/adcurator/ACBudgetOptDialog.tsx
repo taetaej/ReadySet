@@ -165,7 +165,7 @@ export function ACBudgetOptDialog({ curation, items, onClose, onRemove, onConfir
               className={`input w-full ${nameError ? 'border-[hsl(var(--destructive))]' : ''}`}
               maxLength={SCENARIO_NAME_MAX}
             />
-            {nameError && <div className={errorCls}>시나리오명을 입력해 주세요.</div>}
+            {nameError && <div className={errorCls}>시나리오명을 입력해주세요.</div>}
             <div className="text-xs mt-1 text-right text-[hsl(var(--muted-foreground))]">{scenarioName.length}/{SCENARIO_NAME_MAX}</div>
           </div>
 
@@ -184,7 +184,7 @@ export function ACBudgetOptDialog({ curation, items, onClose, onRemove, onConfir
               {periodTooLong && ` 큐레이션 기간이 ${PERIOD_MAX_DAYS}일을 넘어 다시 선택해야 합니다.`}
             </div>
             <CustomDateRangePicker value={period} onChange={handlePeriodChange} hasError={periodError} />
-            {periodError && <div className={errorCls}>캠페인 시작일과 종료일을 모두 선택해 주세요.</div>}
+            {periodError && <div className={errorCls}>캠페인 시작일과 종료일을 모두 선택해주세요.</div>}
           </div>
 
           {/* 총 예산 (BudgetOpt 2.0 생성 Step 2와 같은 규칙) */}
@@ -207,7 +207,7 @@ export function ACBudgetOptDialog({ curation, items, onClose, onRemove, onConfir
                 <span className="text-[13px] text-[hsl(var(--muted-foreground))] whitespace-nowrap">= {numberToKorean(totalBudget)}</span>
               )}
             </div>
-            {budgetError && <div className={errorCls}>총 예산을 입력해 주세요.</div>}
+            {budgetError && <div className={errorCls}>총 예산을 입력해주세요.</div>}
           </div>
 
           {/* KPI (BudgetOpt 2.0 생성 Step 1과 같은 항목·문구) */}
@@ -233,7 +233,7 @@ export function ACBudgetOptDialog({ curation, items, onClose, onRemove, onConfir
                 )
               })}
             </div>
-            {kpiError && <div className="text-[11px] mt-2 text-[hsl(var(--destructive))]">KPI를 선택해 주세요.</div>}
+            {kpiError && <div className="text-[11px] mt-2 text-[hsl(var(--destructive))]">KPI를 선택해주세요.</div>}
           </div>
 
           {/* 매체·상품 전달 내역 (BudgetOpt 2.0 결과의 전달 내역 표와 같은 구성) */}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ACProductName } from './ACProductName'
+import { AC_PROMOTION_ENABLED } from './resultTypes'
 import { RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer } from 'recharts'
 import { ExternalLink } from 'lucide-react'
 import type { ACAttributeKey, ACCurationResult, ACProductAttributes, ACPromotion, ACResultItem } from './resultTypes'
@@ -33,7 +34,7 @@ export function ACProductDialog({ result, item, focus, onClose }: ACProductDialo
   const promoRef = useRef<HTMLDivElement>(null)
   const isBest = item.group === 'best'
   const { curation } = result
-  const promotion = pickPromotion(item, curation.startDate, curation.endDate, curation.promotionIncluded)
+  const promotion = AC_PROMOTION_ENABLED ? pickPromotion(item, curation.startDate, curation.endDate, curation.promotionIncluded) : null
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -160,7 +161,7 @@ export function ACProductDialog({ result, item, focus, onClose }: ACProductDialo
                 <PromoRow label="유의사항" values={promotion.notes} foldAt={PROMO_NOTES_FOLD} />
               </div>
               <p className="m-0 mt-3 text-[11.5px] text-[hsl(var(--muted-foreground))]">
-                생성 시점({result.generatedAt}) 기준입니다. 최신 내용은 MTS 2.0 원문에서 확인해 주세요.
+                생성 시점({result.generatedAt}) 기준입니다. 최신 내용은 MTS 2.0 원문에서 확인해주세요.
               </p>
             </div>
           )}

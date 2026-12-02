@@ -10,7 +10,7 @@ interface ACCreateFromDatasetModalProps {
   datasetName: string
   /** 데이터셋 업종 경로 (`대 > 중 > 소` 또는 `대`), 다중 */
   datasetIndustries: string[]
-  /** 데이터셋이 속한 Slot이 Shared이면 true → 매체 프로모션 `미포함` 고정 */
+  /** 데이터셋이 속한 Slot이 Shared인지 (생성 화면으로 그대로 전달) */
   slotShared: boolean
 }
 
@@ -65,7 +65,6 @@ export function ACCreateFromDatasetModal({ onClose, datasetName, datasetIndustri
   const [period, setPeriod] = useState({ start: '', end: '' })
   const [periodError, setPeriodError] = useState<string | null>(null)
   const [purposes, setPurposes] = useState<ACPurpose[]>([])
-  const [promotionIncluded, setPromotionIncluded] = useState(!slotShared)
   /** 첫 입력 이후 true. 열린 직후에는 에러를 표시하지 않음 */
   const [validationActive, setValidationActive] = useState(false)
   const [industryOpen, setIndustryOpen] = useState(false)
@@ -112,7 +111,6 @@ export function ACCreateFromDatasetModal({ onClose, datasetName, datasetIndustri
       industry,
       period,
       purposes: PURPOSE_ORDER.filter(p => purposes.includes(p)),
-      promotionIncluded: slotShared ? false : promotionIncluded,
       slotShared
     }
     navigate('/adcurator/curation/new', { state: { datasetPrefill } })
@@ -145,7 +143,7 @@ export function ACCreateFromDatasetModal({ onClose, datasetName, datasetIndustri
               className={`input w-full ${errorBorder(nameMissing)}`}
               maxLength={NAME_MAX}
             />
-            {nameMissing && <ErrorText>큐레이션명을 입력해 주세요.</ErrorText>}
+            {nameMissing && <ErrorText>큐레이션명을 입력해주세요.</ErrorText>}
             <div className="text-xs mt-1 text-right text-[hsl(var(--muted-foreground))]">{name.length}/{NAME_MAX}</div>
           </div>
 
@@ -178,7 +176,7 @@ export function ACCreateFromDatasetModal({ onClose, datasetName, datasetIndustri
                     ))}
                   </div>
                 )}
-                {industryMissing && <ErrorText>업종을 선택해 주세요.</ErrorText>}
+                {industryMissing && <ErrorText>업종을 선택해주세요.</ErrorText>}
               </div>
             )}
           </div>
@@ -196,7 +194,7 @@ export function ACCreateFromDatasetModal({ onClose, datasetName, datasetIndustri
             />
             {periodError
               ? <ErrorText>{periodError}</ErrorText>
-              : periodMissing && <ErrorText>캠페인 시작일과 종료일을 모두 선택해 주세요.</ErrorText>}
+              : periodMissing && <ErrorText>캠페인 시작일과 종료일을 모두 선택해주세요.</ErrorText>}
           </div>
 
           {/* 캠페인 목적: 미선택으로 시작 */}
@@ -204,37 +202,7 @@ export function ACCreateFromDatasetModal({ onClose, datasetName, datasetIndustri
             <label className="block text-sm font-medium mb-2">캠페인 목적 <Required /></label>
             <div className="text-xs mb-3 text-[hsl(var(--muted-foreground))]">선택한 목적에 맞는 매체·상품을 선별합니다. 여러 개를 선택할 수 있습니다.</div>
             <ACPurposeCards value={purposes} onChange={next => { touch(); setPurposes(next) }} hasError={purposeMissing} columns={2} />
-            {purposeMissing && <ErrorText>최소 1개 이상의 캠페인 목적을 선택해 주세요.</ErrorText>}
-          </div>
-
-          {/* 매체 프로모션: Shared Slot이면 미포함 고정 */}
-          <div>
-            <label className="block text-sm font-medium mb-2">매체 프로모션 <Required /></label>
-            <div className="text-xs mb-3 leading-[1.6] text-[hsl(var(--muted-foreground))]">
-              캠페인 기간과 겹치는 매체 프로모션을 결과에 함께 표시합니다.<br />
-              프로모션에는 외부에 공개할 수 없는 정보가 포함될 수 있어 Shared Slot에서는 포함할 수 없습니다.
-            </div>
-            <div className="flex gap-6">
-              {([[true, '포함'], [false, '미포함']] as const).map(([included, label]) => {
-                const disabled = included && slotShared
-                return (
-                  <label
-                    key={label}
-                    className={`flex items-center gap-2 text-sm ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
-                  >
-                    <input
-                      type="radio"
-                      name="ac-dataset-promotion"
-                      checked={(slotShared ? false : promotionIncluded) === included}
-                      disabled={disabled}
-                      onChange={() => { if (disabled) return; touch(); setPromotionIncluded(included) }}
-                      className="accent-[hsl(var(--primary))]"
-                    />
-                    <span className="font-medium">{label}</span>
-                  </label>
-                )
-              })}
-            </div>
+            {purposeMissing && <ErrorText>최소 1개 이상의 캠페인 목적을 선택해주세요.</ErrorText>}
           </div>
         </div>
 

@@ -147,8 +147,12 @@ export interface ACCurationResult {
   appliedTraits: ACAppliedTrait[]
   /** SpinX 차트 해석. null = 생성 실패 */
   insight: string | null
+  /** Focus Picks SpinX 해석(카드별 선정 이유). null = 생성 실패 → 숨김 */
+  altInsight: string | null
   /** 생성 시점 yyyy-mm-dd */
   generatedAt: string
+  /** 이 결과를 만들 때 쓴 매체·상품 데이터의 업데이트 일시 (yyyy-mm-dd hh:mm) */
+  poolUpdatedAt: string
 }
 
 /** 목록 검색·필터 상태 (Best Fit·Good Fit 두 구역 공통) */
@@ -167,6 +171,8 @@ export const AC_PROMO_FILTER_OPTIONS: { value: ACPromoFilter; label: string }[] 
 
 export const AC_EMPTY_FILTERS: ACResultFilters = { search: '', promo: [] }
 
+/** 매체 프로모션 제공 여부. 이번 버전은 제공하지 않음(목록 링크·팝업 영역·안내 툴팁 문구 모두 숨김) */
+export const AC_PROMOTION_ENABLED = false
 /** 담기 최대 개수. BudgetOpt 2.0 상한(30개)보다 넉넉히 두고, 전달 30개 초과는 연계 다이얼로그에서 빼게 함 */
 export const AC_PICK_MAX = 50
 /** 목록 더 보기 단위 */

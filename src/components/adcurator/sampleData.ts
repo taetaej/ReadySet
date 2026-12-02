@@ -7,7 +7,19 @@ export const sampleACCurations: ACCuration[] = [
     startDate: '2026-12-01', endDate: '2026-12-31', purposes: ['awareness', 'conversion'],
     status: 'Completed',
     created: '2026-11-10 14:30:12', creator: '김미영', creatorId: 'kimmiyoung@mezzo.co.kr',
-    completedAt: '2026-11-10 14:41:08', errorAt: null
+    completedAt: '2026-11-10 14:41:08', errorAt: null,
+    // 복제 확인용 예시: 첨부 파일 + 저장된 Step 2 (SpinX가 넣은 행, 사용자가 고친 행, 뺀 특성 포함)
+    contextFile: '설화수_신제품_브리프.pdf',
+    step2: {
+      conditions: [
+        { id: 'buy', values: ['보장형'], source: 'spinx' },
+        { id: 'placement', values: ['카카오톡 비즈보드', '네이버 메인'], source: 'user' }
+      ],
+      traits: ['launch', 'year-end'],
+      excludedTraits: ['year-end'],
+      traitsApplied: true,
+      spinxFoundCount: 2
+    }
   },
   {
     id: 2, name: '연말 프로모션 전환 큐레이션', description: '연말 시즌 전환 목적 매체 선별',
@@ -117,7 +129,6 @@ export const AC_SAMPLE_BRANDS: { name: string; industry: string }[] = [
 
 /**
  * 생성 화면: 현재 Slot (예시)
- * Shared Slot 동작(프로모션 "포함" 비활성)은 URL에 `?slot=shared`를 붙여 확인한다.
  */
 export const AC_CREATE_SLOT = {
   id: 'SLT001',
