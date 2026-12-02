@@ -82,8 +82,7 @@ export function ACCurationList({ slotData, canManage = true, onEdit, onDelete }:
   const [contextMenuId, setContextMenuId] = useState<number | null>(null)
   const [filters, setFilters] = useState({
     status: [] as string[],
-    purpose: [] as string[],
-    industry: [] as string[]
+    purpose: [] as string[]
   })
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage, setItemsPerPage] = useState(10)
@@ -146,7 +145,6 @@ export function ACCurationList({ slotData, canManage = true, onEdit, onDelete }:
     }
     if (filters.status.length > 0 && !filters.status.includes(c.status)) return false
     if (filters.purpose.length > 0 && !c.purposes.some(p => filters.purpose.includes(p))) return false
-    if (filters.industry.length > 0 && !filters.industry.includes(c.industry)) return false
     return true
   })
 
@@ -250,12 +248,10 @@ export function ACCurationList({ slotData, canManage = true, onEdit, onDelete }:
     }
   }
 
-  const activeFilterCount = filters.status.length + filters.purpose.length + filters.industry.length
+  const activeFilterCount = filters.status.length + filters.purpose.length
 
-  // 업종 목록 (목록 데이터 기반)
-  const industries = [...new Set(curations.map(c => c.industry))]
 
-  const toggleFilter = (group: 'status' | 'purpose' | 'industry', value: string, checked: boolean) => {
+  const toggleFilter = (group: 'status' | 'purpose', value: string, checked: boolean) => {
     setFilters(f => ({
       ...f,
       [group]: checked ? [...f[group], value] : f[group].filter(v => v !== value)
@@ -413,26 +409,8 @@ export function ACCurationList({ slotData, canManage = true, onEdit, onDelete }:
                     </div>
                   </div>
 
-                  {/* 업종 */}
-                  <div className="mb-4">
-                    <div className="text-xs font-medium mb-2">업종</div>
-                    <div className="custom-scrollbar flex flex-col gap-1.5 max-h-[150px] overflow-y-auto">
-                      {industries.map(ind => (
-                        <label key={ind} className="flex items-center gap-2 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={filters.industry.includes(ind)}
-                            onChange={(e) => toggleFilter('industry', ind, e.target.checked)}
-                            className="checkbox-custom"
-                          />
-                          <span className="text-[13px]">{ind}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-
                   <button
-                    onClick={() => setFilters({ status: [], purpose: [], industry: [] })}
+                    onClick={() => setFilters({ status: [], purpose: [] })}
                     className="btn btn-ghost btn-sm w-full mt-2"
                   >
                     필터 초기화
